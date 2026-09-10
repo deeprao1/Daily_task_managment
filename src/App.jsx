@@ -2946,7 +2946,7 @@ export default function App() {
     };
   }, []);
 
-  const currentEmployee = useMemo(() => employees.find((e) => e.id === session?.employeeId), [employees, session]);
+  const currentEmployee = useMemo(() => employees.find((e) => e.id === session?.employeeId) || employees[0], [employees, session]);
 
   const saveReport = useCallback(async (report) => {
     const next = [...reports.filter((r) => !(r.employeeId === report.employeeId && r.date === report.date)), report];
@@ -3002,31 +3002,37 @@ export default function App() {
     );
   }
 
-  if (!session) {
-    return <LoginScreen employees={employees} onLogin={setSession} />;
-  }
-
-  const handleLogout = () => {
-    setSession(null);
-    setView(session.role === "admin" ? "admin-dashboard" : "dashboard");
+  const handleLogin = (sess) => {
+    setSession(sess);
+    setView(sess.role === "admin" ? "admin-dashboard" : "dashboard");
     setOpenEmployeeId(null);
   };
 
+  const handleLogout = () => {
+    setSession(null);
+    setView("dashboard");
+    setOpenEmployeeId(null);
+  };
+
+  if (!session) {
+    return <LoginScreen employees={employees} onLogin={handleLogin} />;
+  }
+
   let content;
   if (session.role === "employee") {
-    if (view === "dashboard") content = <EmployeeDashboard employee={currentEmployee} reports={reports} tasks={tasks} setView={setView} />;
-    else if (view === "report") content = <DailyReportForm employee={currentEmployee} reports={reports} assignedTasks={tasks} onSave={saveReport} setView={setView} />;
+    if (view === "report") content = <DailyReportForm employee={currentEmployee} reports={reports} assignedTasks={tasks} onSave={saveReport} setView={setView} />;
     else if (view === "tasks") content = <MyTasks employee={currentEmployee} tasks={tasks} onUpdateTask={saveTask} projects={projects} />;
     else if (view === "history") content = <MyReportHistory employee={currentEmployee} reports={reports} />;
+    else content = <EmployeeDashboard employee={currentEmployee} reports={reports} tasks={tasks} setView={setView} />;
   } else {
-    if (view === "admin-dashboard") content = <AdminDashboard employees={employees} reports={reports} tasks={tasks} setView={setView} openEmployee={(id) => { setOpenEmployeeId(id); setView("admin-employee-detail"); }} />;
-    else if (view === "admin-employees") content = <AdminEmployees employees={employees} reports={reports} onOpen={(id) => { setOpenEmployeeId(id); setView("admin-employee-detail"); }} />;
+    if (view === "admin-employees") content = <AdminEmployees employees={employees} reports={reports} onOpen={(id) => { setOpenEmployeeId(id); setView("admin-employee-detail"); }} />;
     else if (view === "admin-employee-detail") content = <AdminEmployeeDetail employee={employees.find((e) => e.id === openEmployeeId)} reports={reports} tasks={tasks} onBack={() => setView("admin-employees")} />;
     else if (view === "admin-tasks") content = <AdminTasks employees={employees} tasks={tasks} projects={projects} onSave={saveTask} onDelete={deleteTask} />;
     else if (view === "admin-projects") content = <AdminProjects projects={projects} tasks={tasks} onSave={saveProject} onDelete={deleteProject} />;
     else if (view === "admin-history") content = <AdminReportHistory employees={employees} reports={reports} onExport={(r) => exportReportsCSV(r, employees)} />;
     else if (view === "admin-weekly") content = <AdminWeeklyReport employees={employees} reports={reports} />;
     else if (view === "admin-settings") content = <AdminSettings settings={settings} onSave={saveSettings} />;
+    else content = <AdminDashboard employees={employees} reports={reports} tasks={tasks} setView={setView} openEmployee={(id) => { setOpenEmployeeId(id); setView("admin-employee-detail"); }} />;
   }
 
   return (
