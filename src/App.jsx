@@ -167,10 +167,237 @@ const SEED_EMPLOYEES = [
 const ADMIN_PIN = "9999";
 
 const SEED_PROJECTS = [
-  { id: "proj-seo", name: "SEO & Growth", description: "Ongoing organic search work across company properties.", color: "bg-emerald-500" },
-  { id: "proj-webmaint", name: "Website Maintenance", description: "Upkeep and fixes for the main company website.", color: "bg-blue-500" },
-  { id: "proj-mobile", name: "Mobile App (React Native)", description: "The company's React Native mobile application.", color: "bg-indigo-500" },
-  { id: "proj-client", name: "Client Website", description: "Work delivered for an external client site.", color: "bg-purple-500" },
+  {
+    id: "proj-infique",
+    name: "Infique Classes",
+    url: "infiqueclasses.com",
+    niche: "Education / Coaching",
+    platform: "Custom HTML",
+    services: "SEO",
+    notes: "Every five days indexing · SEO report done",
+    description: "Coaching & education portal. Routine search console indexing and organic ranking.",
+    color: "bg-blue-500"
+  },
+  {
+    id: "proj-jec",
+    name: "Jaipur Eng. College",
+    url: "jeckukas.org.in",
+    niche: "Education / College",
+    platform: "Next.js",
+    services: "SEO, Social, Video, Shoot",
+    notes: "JEC blog indexing · SEO report done",
+    description: "College web portal on Next.js. Ongoing SEO, social campaigns, video shoots, and blogs.",
+    color: "bg-indigo-500"
+  },
+  {
+    id: "proj-agrasen",
+    name: "Agrasen College",
+    url: "agrasencollege.org.in",
+    niche: "Education / College",
+    platform: "WordPress",
+    services: "SEO, Social",
+    notes: "Website check SEO · SEO report done",
+    description: "WordPress college web portal. Technical checkup and regular SEO audits.",
+    color: "bg-emerald-500"
+  },
+  {
+    id: "proj-kulki-ivf",
+    name: "Kulki IVF",
+    url: "kulkiivfgroup.com",
+    niche: "IVF / Fertility",
+    platform: "Custom HTML",
+    services: "SEO, Social, Video, Shoot",
+    notes: "Organic SEO & clinic video shoots",
+    description: "Fertility clinic portal. Local SEO, social media, and medical content.",
+    color: "bg-rose-500"
+  },
+  {
+    id: "proj-krisna-ivf",
+    name: "Krisna IVF",
+    url: "krisnaivfgroup5.com",
+    niche: "IVF / Fertility",
+    platform: "Next.js",
+    services: "SEO, Social, Video, Shoot",
+    notes: "SEO blogs & high-intent keywords",
+    description: "Next.js IVF web platform. Content strategy, blogs, and search rankings.",
+    color: "bg-pink-500"
+  },
+  {
+    id: "proj-kindle-womb",
+    name: "Kindle Womb IVF",
+    url: "kindlewombivfgroup5.com",
+    niche: "IVF / Fertility",
+    platform: "Wix",
+    services: "SEO, Social, Video, Shoot",
+    notes: "Blogs SEO & video promotions",
+    description: "Wix IVF portal. Content writing, on-page optimization, and video coverage.",
+    color: "bg-purple-500"
+  },
+  {
+    id: "proj-boon-doors",
+    name: "Boon Doors",
+    url: "boondoors.com",
+    niche: "Home / Doors",
+    platform: "WordPress",
+    services: "SEO",
+    notes: "Blogs SEO · SEO report done",
+    description: "Home & architectural door manufacturer. Organic keyword ranking and blog SEO.",
+    color: "bg-amber-500"
+  },
+  {
+    id: "proj-sandcolour",
+    name: "Sandcolour",
+    url: "sandcolour.com",
+    niche: "Home / Furniture",
+    platform: "Shopify",
+    services: "SEO, Marketplace (Amazon, Flipkart)",
+    notes: "Blogs SEO, Amazon & Flipkart cataloging · SEO report done",
+    description: "Shopify furniture e-commerce store with multi-channel marketplace listings.",
+    color: "bg-orange-500"
+  },
+  {
+    id: "proj-dudani-retail",
+    name: "Dudani Retail",
+    url: "www.dudaniretail.com",
+    niche: "Fashion / Ethnic Wear",
+    platform: "Custom HTML",
+    services: "SEO / Website Optimizations",
+    notes: "SEO audits & page indexing",
+    description: "Ethnic wear and retail portal. Meta tags, speed optimization, and SEO maintenance.",
+    color: "bg-violet-500"
+  },
+  {
+    id: "proj-kings-court",
+    name: "Kings Court World School",
+    url: "www.kingscourtworldschool.com",
+    niche: "Education / Pre School",
+    platform: "Custom HTML",
+    services: "SEO, GMB (Google My Business)",
+    notes: "GMB replies with keywords · SEO blogs · SEO report done",
+    description: "Pre-school and school web portal. Google My Business local SEO and keyword reviews.",
+    color: "bg-yellow-500"
+  },
+  {
+    id: "proj-medical365",
+    name: "Medical 365",
+    url: "www.medical365.in",
+    niche: "HMS / Healthcare Website",
+    platform: "React App / Custom HTML",
+    services: "SEO, Social, Video, Shoot",
+    notes: "Healthcare SEO & clinic presence",
+    description: "Hospital management software & clinic presence portal.",
+    color: "bg-cyan-500"
+  },
+  {
+    id: "proj-ivf-erp",
+    name: "IVF ERP Krisna",
+    url: "",
+    niche: "ERP / Healthcare",
+    platform: "React App",
+    services: "Technical Development",
+    notes: "Core modules, patient workflow & billing",
+    description: "Custom React ERP application for IVF clinics and hospital administration.",
+    color: "bg-teal-500"
+  },
+  {
+    id: "proj-lms",
+    name: "Lead Management System (LMS)",
+    url: "",
+    niche: "LMS / CRM",
+    platform: "React App",
+    services: "Technical Development & API",
+    notes: "Lead tracking, pipeline & analytics",
+    description: "Internal lead management CRM built with React and cloud database.",
+    color: "bg-blue-600"
+  },
+  {
+    id: "proj-st-antony",
+    name: "St Antony School",
+    url: "",
+    niche: "Education / Pre School",
+    platform: "Web Portal",
+    services: "Project Proposal & Web",
+    notes: "New portal rollout",
+    description: "Educational institution website design and rollout proposal.",
+    color: "bg-lime-600"
+  },
+  {
+    id: "proj-purewood",
+    name: "The Purewood Furniture",
+    url: "thepurewood.com",
+    niche: "Furniture / E-com Web",
+    platform: "Shopify / Custom Web",
+    services: "SEO",
+    notes: "SEO blogs · SEO report done",
+    description: "Luxury furniture e-commerce website with organic search optimizations.",
+    color: "bg-amber-600"
+  },
+  {
+    id: "proj-divena",
+    name: "Divena",
+    url: "divena.in",
+    niche: "Fashion / Ethnic Wear",
+    platform: "E-commerce",
+    services: "Wholesale, Social & SEO",
+    notes: "Wholesale catalog, social media & organic search",
+    description: "Ethnic fashion brand for wholesale and retail shoppers.",
+    color: "bg-rose-600"
+  },
+  {
+    id: "proj-cubs-globle",
+    name: "Cubs Globle",
+    url: "",
+    niche: "Digital Marketing / Advertising",
+    platform: "Ads & Campaign Management",
+    services: "Performance ADS",
+    notes: "Ad campaigns & lead generation",
+    description: "Paid advertising, Meta ads, Google PPC, and campaign management.",
+    color: "bg-red-500"
+  },
+  {
+    id: "proj-aircraft-guild",
+    name: "Aircraft Guildmaster",
+    url: "",
+    niche: "Website Design",
+    platform: "HTML / React",
+    services: "UI/UX & Frontend Design",
+    notes: "React components & interface design",
+    description: "Creative web design and frontend React interface engineering.",
+    color: "bg-sky-500"
+  },
+  {
+    id: "proj-chisel-drop",
+    name: "Chisel Drop",
+    url: "",
+    niche: "Website Design & E-com",
+    platform: "Shopify",
+    services: "Shopify SEO & AI Image Assets",
+    notes: "Image rendering & Shopify SEO",
+    description: "Shopify store setup, AI imagery generation, and product SEO.",
+    color: "bg-indigo-600"
+  },
+  {
+    id: "proj-purewood-us",
+    name: "The Purewood Furniture US",
+    url: "",
+    niche: "Furniture / US Export",
+    platform: "E-commerce",
+    services: "International SEO",
+    notes: "US market keyword research & expansion",
+    description: "International export furniture website targeted for the US market.",
+    color: "bg-amber-700"
+  },
+  {
+    id: "proj-gun-sniper",
+    name: "Gun Sniper",
+    url: "",
+    niche: "Gaming / Media",
+    platform: "Web & Graphics",
+    services: "Web Design & Assets",
+    notes: "Design assets and web development",
+    description: "Interactive media assets, landing page, and web development.",
+    color: "bg-slate-700"
+  }
 ];
 
 const WAITING_FOR_OPTIONS = [
@@ -2621,14 +2848,49 @@ function AdminProjects({ projects, tasks, onSave, onDelete }) {
   const { showToast } = useToast();
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [niche, setNiche] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [services, setServices] = useState("");
+  const [notes, setNotes] = useState("");
   const [description, setDescription] = useState("");
+  const [search, setSearch] = useState("");
+  const [nicheFilter, setNicheFilter] = useState("all");
 
-  const startNew = () => { setEditing("new"); setName(""); setDescription(""); };
-  const startEdit = (p) => { setEditing(p.id); setName(p.name); setDescription(p.description); };
+  const startNew = () => {
+    setEditing("new");
+    setName("");
+    setUrl("");
+    setNiche("");
+    setPlatform("");
+    setServices("");
+    setNotes("");
+    setDescription("");
+  };
+
+  const startEdit = (p) => {
+    setEditing(p.id);
+    setName(p.name || "");
+    setUrl(p.url || "");
+    setNiche(p.niche || "");
+    setPlatform(p.platform || "");
+    setServices(p.services || "");
+    setNotes(p.notes || "");
+    setDescription(p.description || "");
+  };
 
   const save = async () => {
     if (!name.trim()) return;
-    await onSave({ id: editing === "new" ? uid("proj") : editing, name, description });
+    await onSave({
+      id: editing === "new" ? uid("proj") : editing,
+      name,
+      url,
+      niche,
+      platform,
+      services,
+      notes,
+      description
+    });
     setEditing(null);
     showToast(editing === "new" ? "Project created!" : "Project updated!");
   };
@@ -2640,13 +2902,33 @@ function AdminProjects({ projects, tasks, onSave, onDelete }) {
     }
   };
 
+  const niches = useMemo(() => {
+    const set = new Set(projects.map((p) => p.niche).filter(Boolean));
+    return ["all", ...Array.from(set)];
+  }, [projects]);
+
+  const filtered = projects
+    .filter((p) => (nicheFilter === "all" ? true : p.niche === nicheFilter))
+    .filter((p) => {
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return (
+        (p.name || "").toLowerCase().includes(q) ||
+        (p.url || "").toLowerCase().includes(q) ||
+        (p.niche || "").toLowerCase().includes(q) ||
+        (p.platform || "").toLowerCase().includes(q) ||
+        (p.services || "").toLowerCase().includes(q) ||
+        (p.notes || "").toLowerCase().includes(q)
+      );
+    });
+
   return (
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Projects & Categories</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Projects & Client Sites</h1>
           <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
-            Organize team tasks and reports under clear project initiatives.
+            Directory of all {projects.length} client websites, platforms, niche categories, and routine services.
           </p>
         </div>
         <button onClick={startNew} className={btnPrimary}>
@@ -2654,63 +2936,156 @@ function AdminProjects({ projects, tasks, onSave, onDelete }) {
         </button>
       </div>
 
+      {/* Filter and Search Bar */}
+      <Card className="p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row items-center gap-3">
+          <div className="relative flex-1 w-full">
+            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+            <input
+              className={`${inputCls} pl-10 text-xs`}
+              placeholder="Search by client name, URL, niche, or platform..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+          <div className="w-full sm:w-auto">
+            <select
+              className={`${inputCls} text-xs font-semibold`}
+              value={nicheFilter}
+              onChange={(e) => setNicheFilter(e.target.value)}
+            >
+              <option value="all">All Niches ({projects.length})</option>
+              {niches.filter((n) => n !== "all").map((n) => (
+                <option key={n} value={n}>{n}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </Card>
+
       {editing && (
         <Card className="p-5 sm:p-6 space-y-4 border-indigo-200 bg-indigo-50/20">
           <h2 className="text-sm font-bold text-indigo-950 uppercase tracking-wider">
-            {editing === "new" ? "Add New Project" : "Edit Project"}
+            {editing === "new" ? "Add New Project / Client Website" : "Edit Project Details"}
           </h2>
-          <Field label="Project Name" required>
-            <input className={inputCls} placeholder="e.g. Mobile App 2.0" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-          </Field>
-          <Field label="Description">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="Client / Project Name" required>
+              <input className={inputCls} placeholder="e.g. Infique Classes" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+            </Field>
+            <Field label="Website URL">
+              <input className={inputCls} placeholder="e.g. infiqueclasses.com" value={url} onChange={(e) => setUrl(e.target.value)} />
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="Niche / Industry">
+              <input className={inputCls} placeholder="e.g. Education / Coaching" value={niche} onChange={(e) => setNiche(e.target.value)} />
+            </Field>
+            <Field label="Platform / Tech Stack">
+              <input className={inputCls} placeholder="e.g. Next.js, WordPress, Shopify, React App" value={platform} onChange={(e) => setPlatform(e.target.value)} />
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <Field label="Services Provided">
+              <input className={inputCls} placeholder="e.g. SEO, Social, Video, Shoot" value={services} onChange={(e) => setServices(e.target.value)} />
+            </Field>
+            <Field label="Routine Schedule / Routine Notes">
+              <input className={inputCls} placeholder="e.g. Every 5 days indexing · SEO report done" value={notes} onChange={(e) => setNotes(e.target.value)} />
+            </Field>
+          </div>
+          <Field label="Description / Scope">
             <textarea className={inputCls} rows={2} placeholder="Project objectives..." value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 pt-2">
             <button onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button>
             <button onClick={save} disabled={!name.trim()} className={btnPrimary}>Save Project</button>
           </div>
         </Card>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {projects.map((p) => {
+      {/* Projects Grid */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {filtered.map((p) => {
           const projectTasks = tasks.filter((t) => t.projectId === p.id);
           const completedCount = projectTasks.filter((t) => t.status === "Completed").length;
           const progress = projectTasks.length ? Math.round((completedCount / projectTasks.length) * 100) : 0;
 
           return (
-            <Card key={p.id} className="p-5 flex flex-col justify-between">
+            <Card key={p.id} className="p-4 sm:p-5 flex flex-col justify-between hover:border-indigo-300 transition-all">
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 font-bold">
+                  <div className="flex items-start gap-2.5 min-w-0">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 font-bold mt-0.5">
                       <Layers className="h-4 w-4" />
                     </div>
-                    <div>
-                      <h3 className="text-base font-bold text-slate-900">{p.name}</h3>
-                      <span className="text-xs text-slate-400 font-medium">{projectTasks.length} total tasks</span>
+                    <div className="min-w-0">
+                      <h3 className="text-sm sm:text-base font-bold text-slate-900 truncate">{p.name}</h3>
+                      {p.url && (
+                        <a
+                          href={`https://${p.url.replace(/^https?:\/\//, "")}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 text-xs text-indigo-600 font-semibold hover:underline mt-0.5 truncate max-w-[200px]"
+                        >
+                          {p.url} <ExternalLink className="h-3 w-3 shrink-0" />
+                        </a>
+                      )}
                     </div>
                   </div>
                   <div className="flex shrink-0 gap-1">
                     <button onClick={() => startEdit(p)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600">
-                      <Pencil className="h-4 w-4" />
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
                     <button onClick={() => handleDelete(p.id)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
-                {p.description && <p className="mt-2.5 text-xs text-slate-500 leading-relaxed">{p.description}</p>}
+
+                {/* Metadata Badges */}
+                <div className="mt-3 flex flex-wrap items-center gap-1.5">
+                  {p.niche && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                      {p.niche}
+                    </span>
+                  )}
+                  {p.platform && (
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                      {p.platform}
+                    </span>
+                  )}
+                </div>
+
+                {p.services && (
+                  <div className="mt-2 text-xs text-slate-600">
+                    <span className="font-bold text-slate-700">Services: </span>
+                    <span>{p.services}</span>
+                  </div>
+                )}
+
+                {p.notes && (
+                  <div className="mt-2 rounded-lg bg-slate-50 border border-slate-100 p-2 text-[11px] font-medium text-slate-600 leading-relaxed">
+                    📌 {p.notes}
+                  </div>
+                )}
+
+                {p.description && !p.notes && (
+                  <p className="mt-2 text-xs text-slate-500 leading-relaxed line-clamp-2">{p.description}</p>
+                )}
               </div>
 
-              {/* Progress Bar */}
+              {/* Progress Bar & Task Count */}
               <div className="mt-4 pt-3 border-t border-slate-100">
                 <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
-                  <span className="text-slate-500">Progress</span>
-                  <span className="text-indigo-600 font-bold">{progress}% ({completedCount}/{projectTasks.length})</span>
+                  <span className="text-slate-500">Tasks</span>
+                  <span className="text-indigo-600 font-bold">
+                    {projectTasks.length > 0 ? `${progress}% (${completedCount}/${projectTasks.length})` : "0 tasks assigned"}
+                  </span>
                 </div>
                 <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
-                  <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-indigo-600 transition-all duration-300" style={{ width: `${progress}%` }} />
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-indigo-600 transition-all duration-300"
+                    style={{ width: `${projectTasks.length > 0 ? progress : 0}%` }}
+                  />
                 </div>
               </div>
             </Card>
@@ -3134,6 +3509,30 @@ export default function App() {
       } else {
         emp = SEED_EMPLOYEES;
         await storageSet("employees", emp);
+      }
+
+      // Ensure all seed projects exist in state & database
+      if (Array.isArray(proj)) {
+        let projUpdated = false;
+        const projMap = new Map(proj.map((p) => [p.id, p]));
+        SEED_PROJECTS.forEach((sp) => {
+          if (!projMap.has(sp.id)) {
+            proj.push(sp);
+            projUpdated = true;
+          } else {
+            const existing = projMap.get(sp.id);
+            if (sp.niche && !existing.niche) {
+              Object.assign(existing, sp);
+              projUpdated = true;
+            }
+          }
+        });
+        if (projUpdated) {
+          await storageSet("projects", proj);
+        }
+      } else {
+        proj = SEED_PROJECTS;
+        await storageSet("projects", proj);
       }
 
       setEmployees(emp);
