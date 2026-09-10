@@ -2426,44 +2426,260 @@ function AdminDashboard({ employees, reports, tasks, setView, openEmployee }) {
 }
 
 /* ---------------------------------------------------------------------- */
+/* Admin: Team Member Modal (Add / Edit)                                  */
+/* ---------------------------------------------------------------------- */
+
+const AVATAR_COLOR_PALETTES = [
+  { label: "Blue & Indigo", value: "from-blue-500 to-indigo-600", bg: "bg-gradient-to-tr from-blue-500 to-indigo-600" },
+  { label: "Violet & Purple", value: "from-violet-500 to-purple-600", bg: "bg-gradient-to-tr from-violet-500 to-purple-600" },
+  { label: "Emerald & Teal", value: "from-emerald-500 to-teal-600", bg: "bg-gradient-to-tr from-emerald-500 to-teal-600" },
+  { label: "Cyan & Blue", value: "from-cyan-500 to-blue-600", bg: "bg-gradient-to-tr from-cyan-500 to-blue-600" },
+  { label: "Amber & Orange", value: "from-amber-500 to-orange-600", bg: "bg-gradient-to-tr from-amber-500 to-orange-600" },
+  { label: "Rose & Pink", value: "from-rose-500 to-pink-600", bg: "bg-gradient-to-tr from-rose-500 to-pink-600" },
+  { label: "Slate & Dark", value: "from-slate-700 to-slate-900", bg: "bg-gradient-to-tr from-slate-700 to-slate-900" },
+];
+
+function EmployeeFormModal({ initial, onSave, onClose }) {
+  const isEdit = !!initial?.id;
+  const [name, setName] = useState(initial?.name || "");
+  const [role, setRole] = useState(initial?.role || "");
+  const [pin, setPin] = useState(initial?.pin || "");
+  const [avatarColor, setAvatarColor] = useState(initial?.avatarColor || AVATAR_COLOR_PALETTES[0].value);
+  const [categoriesText, setCategoriesText] = useState(initial?.categories?.join(", ") || "General, Tasks, Daily Operations");
+  const [error, setError] = useState("");
+
+  const handleSave = () => {
+    if (!name.trim()) {
+      setError("Please enter member name.");
+      return;
+    }
+    if (!role.trim()) {
+      setError("Please enter role or designation.");
+      return;
+    }
+    if (!pin.trim() || pin.length < 4) {
+      setError("Please enter a valid 4-6 digit numeric PIN.");
+      return;
+    }
+
+    const categories = categoriesText
+      .split(",")
+      .map((c) => c.trim())
+      .filter(Boolean);
+
+    const empId = initial?.id || name.trim().toLowerCase().replace(/[^a-z0-9]/g, "") || uid("emp");
+
+    onSave({
+      id: empId,
+      name: name.trim(),
+      role: role.trim(),
+      pin: pin.trim(),
+      avatarColor,
+      categories: categories.length ? categories : ["General", "Tasks", "Daily Operations"],
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm animate-fadeIn">
+      <div className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+          <div className="flex items-center gap-3">
+            <div className={`flex h-10 w-10 items-center justify-center rounded-2xl text-white ${AVATAR_COLOR_PALETTES.find(c => c.value === avatarColor)?.bg || "bg-indigo-600"} shadow-md`}>
+              {name ? name.slice(0, 2).toUpperCase() : <Users className="h-5 w-5 text-white" />}
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-slate-900">
+                {isEdit ? "Edit Team Member" : "Add New Team Member"}
+              </h3>
+              <p className="text-xs text-slate-500 font-medium">
+                {isEdit ? "Update team member details, PIN & skills" : "Create new employee login profile & credentials"}
+              </p>
+            </div>
+          </div>
+          <button onClick={onClose} className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {error && (
+          <div className="flex items-center gap-2 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-semibold text-rose-600">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <div className="space-y-4">
+          <Field label="Full Name" required>
+            <input
+              type="text"
+              className={inputCls}
+              placeholder="e.g. Shivam Pandit, Manish, Deepesh"
+              value={name}
+              onChange={(e) => { setName(e.target.value); setError(""); }}
+              autoFocus
+            />
+          </Field>
+
+          <Field label="Role / Designation" required hint="Job title displayed across dashboard, reports, and task boards.">
+            <input
+              type="text"
+              className={inputCls}
+              placeholder="e.g. Team Leader React, SEO Specialist, React Native Developer"
+              value={role}
+              onChange={(e) => { setRole(e.target.value); setError(""); }}
+            />
+          </Field>
+
+          <Field label="Employee Security PIN (4-6 Digits)" required hint="Used for instant login on the employee portal.">
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              className={inputCls}
+              placeholder="e.g. 5555"
+              value={pin}
+              onChange={(e) => { setPin(e.target.value.replace(/\D/g, "")); setError(""); }}
+            />
+          </Field>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+              Profile Avatar Theme
+            </label>
+            <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+              {AVATAR_COLOR_PALETTES.map((c) => {
+                const selected = avatarColor === c.value;
+                return (
+                  <button
+                    key={c.value}
+                    type="button"
+                    onClick={() => setAvatarColor(c.value)}
+                    className={`h-10 rounded-xl flex items-center justify-center text-xs font-bold text-white ${c.bg} transition-all ${
+                      selected ? "ring-4 ring-indigo-500/30 scale-105 shadow-md" : "opacity-80 hover:opacity-100"
+                    }`}
+                    title={c.label}
+                  >
+                    {selected && <Check className="h-4 w-4 text-white drop-shadow" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <Field label="Work Skill Categories" hint="Comma-separated skills used in daily report task categorization.">
+            <input
+              type="text"
+              className={inputCls}
+              placeholder="e.g. React.js, React Native, SEO, Bug Fix, UI Development, API Integration"
+              value={categoriesText}
+              onChange={(e) => setCategoriesText(e.target.value)}
+            />
+          </Field>
+        </div>
+
+        <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+          <button type="button" onClick={onClose} className={btnSecondary}>
+            Cancel
+          </button>
+          <button type="button" onClick={handleSave} className={btnPrimary}>
+            <Check className="h-4 w-4" />
+            {isEdit ? "Save Changes" : "Add Team Member"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
 /* Admin: Team Members & Detail Drilldown                                  */
 /* ---------------------------------------------------------------------- */
 
-function AdminEmployeeDetail({ employee, reports, tasks, onBack }) {
+function AdminEmployeeDetail({ employee, reports, tasks, onSave, onDelete, onBack }) {
+  const { showToast } = useToast();
+  const [isEditing, setIsEditing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  if (!employee) {
+    return (
+      <div className="space-y-4">
+        <button onClick={onBack} className={btnSecondary}>
+          <ArrowLeft className="h-4 w-4" /> Back to Team
+        </button>
+        <EmptyState icon={Users} title="Team member not found" body="This employee record may have been removed." />
+      </div>
+    );
+  }
+
   const myReports = reports.filter((r) => r.employeeId === employee.id).sort((a, b) => b.date.localeCompare(a.date));
   const today = todayISO();
   const todaysReport = myReports.find((r) => r.date === today);
   const last7 = myReports.slice(0, 7);
   const missingDays = Math.max(0, 7 - last7.length);
 
-  const totalCompleted = myReports.reduce((s, r) => s + r.tasks.filter((t) => t.status === "Completed").length, 0);
-  const totalPending = myReports.reduce((s, r) => s + r.tasks.filter((t) => t.status !== "Completed").length, 0);
-  const totalBlocked = myReports.reduce((s, r) => s + r.tasks.filter((t) => t.status === "Blocked").length, 0);
+  const totalCompleted = myReports.reduce((s, r) => s + (r.tasks || []).filter((t) => t.status === "Completed").length, 0);
+  const totalPending = myReports.reduce((s, r) => s + (r.tasks || []).filter((t) => t.status !== "Completed").length, 0);
+  const totalBlocked = myReports.reduce((s, r) => s + (r.tasks || []).filter((t) => t.status === "Blocked").length, 0);
   const avgHours = myReports.length ? (myReports.reduce((s, r) => s + (r.workingHours || 0), 0) / myReports.length).toFixed(1) : "—";
   const myAssignedTasks = tasks.filter((t) => t.assignedTo === employee.id);
 
+  const handleDelete = () => {
+    if (window.confirm(`Are you sure you want to remove ${employee.name} from the team directory?`)) {
+      onDelete(employee.id);
+      showToast(`${employee.name} removed from team.`);
+      onBack();
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-3">
         <button onClick={onBack} className={btnSecondary}>
           <ArrowLeft className="h-4 w-4" /> Back to Team
         </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setIsEditing(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm"
+          >
+            <Pencil className="h-3.5 w-3.5 text-indigo-600" /> Edit Member
+          </button>
+          <button
+            onClick={handleDelete}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-100 transition-all shadow-sm"
+          >
+            <Trash2 className="h-3.5 w-3.5" /> Remove Member
+          </button>
+        </div>
       </div>
 
       {/* Employee Profile Header */}
       <Card className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 to-indigo-950 text-white border-0">
-        <div className="flex items-center gap-4">
-          <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-xl font-bold text-white bg-gradient-to-tr ${employee.avatarColor || "from-indigo-500 to-violet-500"} shadow-lg`}>
-            {employee.name.slice(0, 2).toUpperCase()}
-          </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-white">{employee.name}</h1>
-            <p className="text-xs sm:text-sm text-indigo-200 font-medium">{employee.role}</p>
-            <div className="mt-2 flex items-center gap-2">
-              <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-mono text-slate-300">
-                PIN: {employee.pin}
-              </span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-xl font-bold text-white bg-gradient-to-tr ${employee.avatarColor || "from-indigo-500 to-violet-500"} shadow-lg`}>
+              {employee.name.slice(0, 2).toUpperCase()}
             </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold text-white">{employee.name}</h1>
+              <p className="text-xs sm:text-sm text-indigo-200 font-medium">{employee.role}</p>
+              <div className="mt-2 flex items-center gap-2 flex-wrap">
+                <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-mono text-slate-300">
+                  PIN: {employee.pin}
+                </span>
+                <span className="rounded-md bg-indigo-500/20 text-indigo-300 px-2 py-0.5 text-[11px] font-semibold border border-indigo-400/20">
+                  {myAssignedTasks.length} assigned tasks
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setIsEditing(true)}
+              className="rounded-xl bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 text-xs font-semibold border border-white/10 transition-all"
+            >
+              Edit Details
+            </button>
           </div>
         </div>
       </Card>
@@ -2498,6 +2714,20 @@ function AdminEmployeeDetail({ employee, reports, tasks, onBack }) {
         </div>
       </div>
 
+      {/* Skills / Categories */}
+      {employee.categories?.length > 0 && (
+        <Card className="p-5 space-y-2">
+          <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Assigned Skills & Categories</h2>
+          <div className="flex flex-wrap gap-1.5 pt-1">
+            {employee.categories.map((cat, i) => (
+              <span key={i} className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                {cat}
+              </span>
+            ))}
+          </div>
+        </Card>
+      )}
+
       {/* Recent 7 Reports Timeline */}
       <Card className="p-5">
         <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">Past 7 Work Reports</h2>
@@ -2511,23 +2741,61 @@ function AdminEmployeeDetail({ employee, reports, tasks, onBack }) {
           </div>
         )}
       </Card>
+
+      {isEditing && (
+        <EmployeeFormModal
+          initial={employee}
+          onSave={(updated) => {
+            onSave(updated);
+            setIsEditing(false);
+            showToast(`${updated.name} updated successfully!`);
+          }}
+          onClose={() => setIsEditing(false)}
+        />
+      )}
     </div>
   );
 }
 
-function AdminEmployees({ employees, reports, onOpen }) {
+function AdminEmployees({ employees, reports, onOpen, onSave, onDelete }) {
+  const { showToast } = useToast();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingEmployee, setEditingEmployee] = useState(null);
   const today = todayISO();
   const submittedIds = new Set(reports.filter((r) => r.date === today).map((r) => r.employeeId));
 
+  const handleEdit = (e, emp) => {
+    e.stopPropagation();
+    setEditingEmployee(emp);
+    setModalOpen(true);
+  };
+
+  const handleDelete = (e, emp) => {
+    e.stopPropagation();
+    if (window.confirm(`Are you sure you want to remove ${emp.name} from the team directory?`)) {
+      onDelete(emp.id);
+      showToast(`${emp.name} removed from team.`);
+    }
+  };
+
   return (
     <div className="space-y-5">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Team Members</h1>
           <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
-            Overview of all employees, login PINs, and submission statuses.
+            Manage your organization's team directory, login PIN credentials, roles, and skills.
           </p>
         </div>
+        <button
+          onClick={() => {
+            setEditingEmployee(null);
+            setModalOpen(true);
+          }}
+          className={btnPrimary}
+        >
+          <Plus className="h-4 w-4" /> Add Team Member
+        </button>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -2538,7 +2806,7 @@ function AdminEmployees({ employees, reports, onOpen }) {
             <Card
               key={e.id}
               onClick={() => onOpen(e.id)}
-              className="p-5 hover:border-indigo-300 hover:shadow-card-hover transition-all cursor-pointer group"
+              className="p-5 hover:border-indigo-300 hover:shadow-card-hover transition-all cursor-pointer group flex flex-col justify-between gap-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3.5">
@@ -2563,15 +2831,49 @@ function AdminEmployees({ employees, reports, onOpen }) {
 
                 <div className="flex flex-col items-end gap-2">
                   <StatusPill status={submittedToday ? "Submitted" : "Missing"} />
-                  <span className="text-xs font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
-                    View <ChevronRight className="h-3.5 w-3.5" />
-                  </span>
                 </div>
+              </div>
+
+              {/* Action Toolbar */}
+              <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={(evt) => handleEdit(evt, e)}
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-all font-semibold border border-transparent hover:border-indigo-200"
+                    title="Edit Team Member"
+                  >
+                    <Pencil className="h-3.5 w-3.5" /> Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(evt) => handleDelete(evt, e)}
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-all font-semibold border border-transparent hover:border-rose-200"
+                    title="Remove Team Member"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" /> Remove
+                  </button>
+                </div>
+                <span className="text-xs font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                  View Detail <ChevronRight className="h-3.5 w-3.5" />
+                </span>
               </div>
             </Card>
           );
         })}
       </div>
+
+      {modalOpen && (
+        <EmployeeFormModal
+          initial={editingEmployee}
+          onSave={(empData) => {
+            onSave(empData);
+            setModalOpen(false);
+            showToast(editingEmployee ? `${empData.name} updated!` : `${empData.name} added to team!`);
+          }}
+          onClose={() => setModalOpen(false)}
+        />
+      )}
     </div>
   );
 }
@@ -3711,6 +4013,19 @@ export default function App() {
 
   const currentEmployee = useMemo(() => employees.find((e) => e.id === session?.employeeId) || employees[0], [employees, session]);
 
+  const saveEmployee = useCallback(async (employee) => {
+    const exists = employees.some((e) => e.id === employee.id);
+    const next = exists ? employees.map((e) => (e.id === employee.id ? employee : e)) : [...employees, employee];
+    setEmployees(next);
+    await storageSet("employees", next);
+  }, [employees]);
+
+  const deleteEmployee = useCallback(async (id) => {
+    const next = employees.filter((e) => e.id !== id);
+    setEmployees(next);
+    await storageSet("employees", next);
+  }, [employees]);
+
   const saveReport = useCallback(async (report) => {
     const next = [...reports.filter((r) => !(r.employeeId === report.employeeId && r.date === report.date)), report];
     setReports(next);
@@ -3788,8 +4103,8 @@ export default function App() {
     else if (view === "history") content = <MyReportHistory employee={currentEmployee} reports={reports} />;
     else content = <EmployeeDashboard employee={currentEmployee} reports={reports} tasks={tasks} setView={setView} />;
   } else {
-    if (view === "admin-employees") content = <AdminEmployees employees={employees} reports={reports} onOpen={(id) => { setOpenEmployeeId(id); setView("admin-employee-detail"); }} />;
-    else if (view === "admin-employee-detail") content = <AdminEmployeeDetail employee={employees.find((e) => e.id === openEmployeeId)} reports={reports} tasks={tasks} onBack={() => setView("admin-employees")} />;
+    if (view === "admin-employees") content = <AdminEmployees employees={employees} reports={reports} onOpen={(id) => { setOpenEmployeeId(id); setView("admin-employee-detail"); }} onSave={saveEmployee} onDelete={deleteEmployee} />;
+    else if (view === "admin-employee-detail") content = <AdminEmployeeDetail employee={employees.find((e) => e.id === openEmployeeId)} reports={reports} tasks={tasks} onSave={saveEmployee} onDelete={deleteEmployee} onBack={() => setView("admin-employees")} />;
     else if (view === "admin-tasks") content = <AdminTasks employees={employees} tasks={tasks} projects={projects} onSave={saveTask} onDelete={deleteTask} />;
     else if (view === "admin-projects") content = <AdminProjects projects={projects} tasks={tasks} onSave={saveProject} onDelete={deleteProject} />;
     else if (view === "admin-history") content = <AdminReportHistory employees={employees} reports={reports} onExport={(r) => exportReportsCSV(r, employees)} />;
