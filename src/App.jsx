@@ -168,235 +168,246 @@ const ADMIN_PIN = "9999";
 
 const SEED_PROJECTS = [
   {
-    id: "proj-infique",
-    name: "Infique Classes",
-    url: "infiqueclasses.com",
-    niche: "Education / Coaching",
-    platform: "Custom HTML",
-    services: "SEO",
-    notes: "Every five days indexing · SEO report done",
-    description: "Coaching & education portal. Routine search console indexing and organic ranking.",
-    color: "bg-blue-500"
+    id: "proj-medical365",
+    name: "Medical 365 (HMS SaaS)",
+    url: "medical365.in",
+    niche: "HMS / Healthcare SaaS",
+    platform: "React.js / Node.js / Docker",
+    services: "Full Hospital ERP, AI Gemini 3.6 Flash, Docker PDF Consents, Split Payments",
+    notes: "Multi-tenant (Enterprise, Multi-Speciality, Clinic Basic) · Gemini 3.6 Flash AI clinical summary & chat · Docker LibreOffice PDF generation",
+    description: "Full-scale multi-tenant Hospital Management System powering Super Admin, Hospital Admin, Reception, Doctor, Nurse, Pharmacy, Billing & Patient Portal with AI automation.",
+    color: "bg-cyan-500"
   },
   {
-    id: "proj-jec",
-    name: "Jaipur Eng. College",
-    url: "jeckukas.org.in",
-    niche: "Education / College",
-    platform: "Next.js",
-    services: "SEO, Social, Video, Shoot",
-    notes: "JEC blog indexing · SEO report done",
-    description: "College web portal on Next.js. Ongoing SEO, social campaigns, video shoots, and blogs.",
-    color: "bg-indigo-500"
-  },
-  {
-    id: "proj-agrasen",
-    name: "Agrasen College",
-    url: "agrasencollege.org.in",
-    niche: "Education / College",
-    platform: "WordPress",
-    services: "SEO, Social",
-    notes: "Website check SEO · SEO report done",
-    description: "WordPress college web portal. Technical checkup and regular SEO audits.",
-    color: "bg-emerald-500"
-  },
-  {
-    id: "proj-kulki-ivf",
-    name: "Kulki IVF",
-    url: "kulkiivfgroup.com",
-    niche: "IVF / Fertility",
-    platform: "Custom HTML",
-    services: "SEO, Social, Video, Shoot",
-    notes: "Organic SEO & clinic video shoots",
-    description: "Fertility clinic portal. Local SEO, social media, and medical content.",
-    color: "bg-rose-500"
-  },
-  {
-    id: "proj-krisna-ivf",
-    name: "Krisna IVF",
-    url: "krisnaivfgroup5.com",
-    niche: "IVF / Fertility",
-    platform: "Next.js",
-    services: "SEO, Social, Video, Shoot",
-    notes: "SEO blogs & high-intent keywords",
-    description: "Next.js IVF web platform. Content strategy, blogs, and search rankings.",
-    color: "bg-pink-500"
+    id: "proj-medical365-app",
+    name: "Medical 365 Mobile App",
+    url: "https://github.com/teammedical365-coder/HMS-REACT-NATIVE-APP",
+    niche: "Mobile Healthcare Application",
+    platform: "React Native (Android / iOS)",
+    services: "React Native Mobile Client, White-Labeling, Offline Access, AI Voice Assistant",
+    notes: "White-labeled Android APK & iOS web app · Offline access service worker · AI voice integration in progress",
+    description: "React Native cross-platform mobile application for doctors, hospital staff, and patients with instant offline support.",
+    color: "bg-blue-600"
   },
   {
     id: "proj-kindle-womb",
     name: "Kindle Womb IVF",
-    url: "kindlewombivfgroup5.com",
-    niche: "IVF / Fertility",
-    platform: "Wix",
-    services: "SEO, Social, Video, Shoot",
-    notes: "Blogs SEO & video promotions",
-    description: "Wix IVF portal. Content writing, on-page optimization, and video coverage.",
+    url: "crm.kindlewombivfgroup5.com",
+    niche: "IVF / Fertility Hospital CRM",
+    platform: "Next.js & Custom CRM",
+    services: "Joint Couple Registration, Shared MRN, IU Injection Tracking, FOGSI Consents, SEO",
+    notes: "Live CRM for Doctor/Nurse/Reception/Pharmacy · FOGSI consent templates · Active website SEO & social media",
+    description: "Dedicated IVF healthcare CRM with single joint couple registration, shared MRN, and dosage-based injection tracking.",
     color: "bg-purple-500"
+  },
+  {
+    id: "proj-krisna-ivf",
+    name: "Krisna IVF",
+    url: "krisna-website-next-gb91.vercel.app",
+    niche: "IVF / Fertility Center",
+    platform: "Next.js & React ERP",
+    services: "Next.js Web Deployment, Pharmacy Billing (SGST/CGST), Couple Registration, SEO",
+    notes: "Next.js portal live on Vercel · Pharmacy return/exchange workflow & daily collection reports",
+    description: "Advanced fertility center website and ERP system with automated tax breakdown and couple registration.",
+    color: "bg-pink-500"
+  },
+  {
+    id: "proj-kulki-ivf",
+    name: "Kulki IVF",
+    url: "kulki-ivf-website-next.vercel.app",
+    niche: "IVF / Fertility Center",
+    platform: "Next.js & Custom Web",
+    services: "Next.js Deployment, Client Handover, Social Media, Daily SEO Indexing",
+    notes: "Next.js site deployed on Vercel · Client handover credentials completed · Daily SEO indexing",
+    description: "Modern IVF clinic website built with Next.js featuring high-conversion appointment booking and local SEO.",
+    color: "bg-rose-500"
+  },
+  {
+    id: "proj-imperial-armoury",
+    name: "Imperial Armoury (IAPL)",
+    url: "imperialarmoury.com",
+    niche: "Defense & Tactical Equipment",
+    platform: "Next.js & React",
+    services: "Tactical Weapons Catalog, DSR-1 Sniper Rifle & Viper Showcase, Ammunition Catalog",
+    notes: "Live on Vercel (guildmaster-eight.vercel.app) · Defense weapon assets & specs documentation",
+    description: "High-performance defense & tactical weaponry web catalog showcasing sniper rifles, ammunition, and defense gear.",
+    color: "bg-slate-800"
   },
   {
     id: "proj-boon-doors",
     name: "Boon Doors",
     url: "boondoors.com",
-    niche: "Home / Doors",
-    platform: "WordPress",
-    services: "SEO",
-    notes: "Blogs SEO · SEO report done",
-    description: "Home & architectural door manufacturer. Organic keyword ranking and blog SEO.",
+    niche: "Architectural Doors / Manufacturing",
+    platform: "WordPress & WooCommerce",
+    services: "Smart Forms & Fluent Forms reCAPTCHA, BigRock Hosting Migration, SEO Indexing",
+    notes: "Lead spam prevention with Google reCAPTCHA · BigRock nameserver transfer · Ongoing organic SEO blogs",
+    description: "Architectural door manufacturer e-commerce and catalog portal with spam-protected lead inquiries.",
     color: "bg-amber-500"
-  },
-  {
-    id: "proj-sandcolour",
-    name: "Sandcolour",
-    url: "sandcolour.com",
-    niche: "Home / Furniture",
-    platform: "Shopify",
-    services: "SEO, Marketplace (Amazon, Flipkart)",
-    notes: "Blogs SEO, Amazon & Flipkart cataloging · SEO report done",
-    description: "Shopify furniture e-commerce store with multi-channel marketplace listings.",
-    color: "bg-orange-500"
-  },
-  {
-    id: "proj-dudani-retail",
-    name: "Dudani Retail",
-    url: "www.dudaniretail.com",
-    niche: "Fashion / Ethnic Wear",
-    platform: "Custom HTML",
-    services: "SEO / Website Optimizations",
-    notes: "SEO audits & page indexing",
-    description: "Ethnic wear and retail portal. Meta tags, speed optimization, and SEO maintenance.",
-    color: "bg-violet-500"
-  },
-  {
-    id: "proj-kings-court",
-    name: "Kings Court World School",
-    url: "www.kingscourtworldschool.com",
-    niche: "Education / Pre School",
-    platform: "Custom HTML",
-    services: "SEO, GMB (Google My Business)",
-    notes: "GMB replies with keywords · SEO blogs · SEO report done",
-    description: "Pre-school and school web portal. Google My Business local SEO and keyword reviews.",
-    color: "bg-yellow-500"
-  },
-  {
-    id: "proj-medical365",
-    name: "Medical 365",
-    url: "www.medical365.in",
-    niche: "HMS / Healthcare Website",
-    platform: "React App / Custom HTML",
-    services: "SEO, Social, Video, Shoot",
-    notes: "Healthcare SEO & clinic presence",
-    description: "Hospital management software & clinic presence portal.",
-    color: "bg-cyan-500"
-  },
-  {
-    id: "proj-ivf-erp",
-    name: "IVF ERP Krisna",
-    url: "",
-    niche: "ERP / Healthcare",
-    platform: "React App",
-    services: "Technical Development",
-    notes: "Core modules, patient workflow & billing",
-    description: "Custom React ERP application for IVF clinics and hospital administration.",
-    color: "bg-teal-500"
-  },
-  {
-    id: "proj-lms",
-    name: "Lead Management System (LMS)",
-    url: "",
-    niche: "LMS / CRM",
-    platform: "React App",
-    services: "Technical Development & API",
-    notes: "Lead tracking, pipeline & analytics",
-    description: "Internal lead management CRM built with React and cloud database.",
-    color: "bg-blue-600"
-  },
-  {
-    id: "proj-st-antony",
-    name: "St Antony School",
-    url: "",
-    niche: "Education / Pre School",
-    platform: "Web Portal",
-    services: "Project Proposal & Web",
-    notes: "New portal rollout",
-    description: "Educational institution website design and rollout proposal.",
-    color: "bg-lime-600"
   },
   {
     id: "proj-purewood",
     name: "The Purewood Furniture",
     url: "thepurewood.com",
     niche: "Furniture / E-com Web",
-    platform: "Shopify / Custom Web",
-    services: "SEO",
-    notes: "SEO blogs · SEO report done",
-    description: "Luxury furniture e-commerce website with organic search optimizations.",
+    platform: "Shopify & WordPress",
+    services: "Smart Forms Captcha, CRM Integration, Blog Posting, Search Console Indexing",
+    notes: "Smart forms with country code validation · CRM integration (purewood.techprosolution.tech) · Daily SEO",
+    description: "Handcrafted luxury wooden furniture portal with international shipping and automated lead management.",
     color: "bg-amber-600"
-  },
-  {
-    id: "proj-divena",
-    name: "Divena",
-    url: "divena.in",
-    niche: "Fashion / Ethnic Wear",
-    platform: "E-commerce",
-    services: "Wholesale, Social & SEO",
-    notes: "Wholesale catalog, social media & organic search",
-    description: "Ethnic fashion brand for wholesale and retail shoppers.",
-    color: "bg-rose-600"
-  },
-  {
-    id: "proj-cubs-globle",
-    name: "Cubs Globle",
-    url: "",
-    niche: "Digital Marketing / Advertising",
-    platform: "Ads & Campaign Management",
-    services: "Performance ADS",
-    notes: "Ad campaigns & lead generation",
-    description: "Paid advertising, Meta ads, Google PPC, and campaign management.",
-    color: "bg-red-500"
-  },
-  {
-    id: "proj-aircraft-guild",
-    name: "Aircraft Guildmaster",
-    url: "",
-    niche: "Website Design",
-    platform: "HTML / React",
-    services: "UI/UX & Frontend Design",
-    notes: "React components & interface design",
-    description: "Creative web design and frontend React interface engineering.",
-    color: "bg-sky-500"
-  },
-  {
-    id: "proj-chisel-drop",
-    name: "Chisel Drop",
-    url: "",
-    niche: "Website Design & E-com",
-    platform: "Shopify",
-    services: "Shopify SEO & AI Image Assets",
-    notes: "Image rendering & Shopify SEO",
-    description: "Shopify store setup, AI imagery generation, and product SEO.",
-    color: "bg-indigo-600"
   },
   {
     id: "proj-purewood-us",
     name: "The Purewood Furniture US",
-    url: "",
+    url: "thepurewood.com",
     niche: "Furniture / US Export",
     platform: "E-commerce",
-    services: "International SEO",
-    notes: "US market keyword research & expansion",
-    description: "International export furniture website targeted for the US market.",
+    services: "International SEO, US Keyword Targeting, Backlink Building",
+    notes: "US market keyword research & export search optimization · Target US commercial buyers",
+    description: "International export furniture website targeted for the North American designer and commercial market.",
     color: "bg-amber-700"
   },
   {
-    id: "proj-gun-sniper",
-    name: "Gun Sniper",
-    url: "",
-    niche: "Gaming / Media",
-    platform: "Web & Graphics",
-    services: "Web Design & Assets",
-    notes: "Design assets and web development",
-    description: "Interactive media assets, landing page, and web development.",
-    color: "bg-slate-700"
+    id: "proj-chisel-drop",
+    name: "Chisel Drop",
+    url: "chiseldrop.com",
+    niche: "Fine Jewelry & E-Commerce",
+    platform: "Shopify",
+    services: "Rings & Earrings Product Listings, AI Image Rendering, Shopify SEO Optimization",
+    notes: "High-res AI product imagery · 20+ earring & ring collections updated · Optimized product titles & descriptions",
+    description: "Modern Shopify jewelry store with AI-enhanced visual assets and multi-category product catalog.",
+    color: "bg-indigo-600"
+  },
+  {
+    id: "proj-jec",
+    name: "Jaipur Eng. College (JEC Kukas)",
+    url: "jeckukas.org.in",
+    niche: "Education / Engineering College",
+    platform: "Next.js",
+    services: "Placement Page Redesign (84%+ rate, 1.6 Cr package), REAP 2026 Updates, Faculty Directory, SEO",
+    notes: "Placement page UI/UX refreshed · Recruiter logos & faculty updates live · Daily blog SEO indexing",
+    description: "Premier engineering college portal built on Next.js featuring comprehensive placement stats and admissions counseling.",
+    color: "bg-indigo-500"
+  },
+  {
+    id: "proj-agrasen",
+    name: "Agrasen College (Kukas)",
+    url: "agrasencollege.org.in",
+    niche: "Education / Degree College",
+    platform: "WordPress",
+    services: "BA / BSc / MA Admissions Campaigns, Cultural Activities Gallery, Lab Showcases, SEO",
+    notes: "Admissions campaign posts · Laboratory & sports facilities showcase · Daily search console indexing",
+    description: "Undergraduate and postgraduate degree college portal with active social media engagement and SEO indexing.",
+    color: "bg-emerald-500"
+  },
+  {
+    id: "proj-pandit-crane",
+    name: "Pandit Crane",
+    url: "panditcrane.com",
+    niche: "Heavy Machinery / Crane Rental",
+    platform: "Google Ads & Tracking Portal",
+    services: "Google Ads Call Tracking, Real-Time Call Event Analytics, Conversion Optimization",
+    notes: "Real-time call tracking active · 12-24h event data synchronization configured",
+    description: "Industrial crane rental service portal with dynamic Google Ads call tracking and conversion optimization.",
+    color: "bg-yellow-600"
+  },
+  {
+    id: "proj-divena",
+    name: "Divena World",
+    url: "divena.in",
+    niche: "Fashion / Ethnic Wear",
+    platform: "Shopify / E-Commerce",
+    services: "Muslin Co-ord Sets, Wholesale Catalog, Social Media Video Reels, Monthly SEO Audits",
+    notes: "Hand-painted muslin co-ord set campaigns · Social video reels · Monthly organic SEO ranking reports",
+    description: "Ethnic fashion brand specializing in designer women's apparel with wholesale and retail e-commerce.",
+    color: "bg-rose-600"
+  },
+  {
+    id: "proj-sandcolour",
+    name: "Sandcolour",
+    url: "sandcolour.com",
+    niche: "Home Decor & Furniture",
+    platform: "Shopify",
+    services: "SEO, Amazon & Flipkart Marketplace Syncing, Product Image Upscaling",
+    notes: "Blogs SEO, Amazon & Flipkart cataloging · Multi-channel marketplace synchronization",
+    description: "Shopify home decor and furniture brand with multi-channel marketplace listings across Amazon and Flipkart.",
+    color: "bg-orange-500"
+  },
+  {
+    id: "proj-infique",
+    name: "Infique Classes",
+    url: "infiqueclasses.com",
+    niche: "Education / Coaching",
+    platform: "Custom HTML",
+    services: "5-Day Search Engine Indexing, Organic Keyword Rankings, Monthly SEO Reports",
+    notes: "Every five days indexing · Search Console audit · SEO report delivered",
+    description: "Competitive exam coaching and educational institution portal with ongoing SEO keyword ranking.",
+    color: "bg-blue-500"
+  },
+  {
+    id: "proj-kings-court",
+    name: "Kings Court World School",
+    url: "kingscourtworldschool.com",
+    niche: "Education / Pre School & K-12",
+    platform: "Custom HTML",
+    services: "SEO, Google My Business (GMB) Reviews & Keywords, Local Map Ranking",
+    notes: "GMB keyword-rich replies · Monthly SEO reports delivered",
+    description: "K-12 and pre-school institution web portal with high local Google Maps ranking and parent inquiry forms.",
+    color: "bg-yellow-500"
+  },
+  {
+    id: "proj-lms",
+    name: "Lead Management System (LMS)",
+    url: "lms.internal",
+    niche: "LMS / Sales CRM",
+    platform: "React & Node.js",
+    services: "Qualified Leads, Won Leads, Call Reports, Follow-ups, Reminders, Telephony Sync",
+    notes: "Internal sales pipeline CRM · Servetel & Cronberry CRM API integration",
+    description: "Enterprise lead management system tracking qualified leads, won deals, call reports, and automated reminders.",
+    color: "bg-blue-700"
+  },
+  {
+    id: "proj-eventsupply",
+    name: "Event Supply",
+    url: "eventsupply.in",
+    niche: "Events / Infrastructure",
+    platform: "Vercel DNS & Web Platform",
+    services: "Vercel DNS Configuration, CRM Deployment (crm.eventsupply.in)",
+    notes: "Vercel CNAME & TXT verification completed · CRM sub-domain live",
+    description: "Event infrastructure and rental management portal with integrated CRM tooling.",
+    color: "bg-teal-600"
+  },
+  {
+    id: "proj-dudani-retail",
+    name: "Dudani Retail",
+    url: "dudaniretail.com",
+    niche: "Fashion / Ethnic Wear",
+    platform: "Custom HTML & CMS",
+    services: "Site Speed Optimization, Meta Descriptions, Organic SEO Maintenance",
+    notes: "Technical speed audits · Product page SEO optimizations",
+    description: "Ethnic wear retail portal optimized for mobile performance and organic search rankings.",
+    color: "bg-violet-500"
+  },
+  {
+    id: "proj-cubs-globle",
+    name: "Cubs Globle",
+    url: "cubsgloble.com",
+    niche: "Digital Marketing / Advertising",
+    platform: "Meta Ads & Google PPC",
+    services: "Performance Ads & Campaign ROI Management",
+    notes: "Targeted ad campaigns & high-intent lead generation",
+    description: "Multi-channel digital marketing and paid performance advertising management.",
+    color: "bg-red-500"
+  },
+  {
+    id: "proj-st-antony",
+    name: "St Antony School",
+    url: "stantonyschool.edu",
+    niche: "Education / School Portal",
+    platform: "Web Portal",
+    services: "Digital Proposal & Modernized Web Rollout",
+    notes: "Institutional web portal design proposal & feature scoping",
+    description: "Modernized educational institution portal design and digital roadmap.",
+    color: "bg-lime-600"
   }
 ];
 
@@ -3521,7 +3532,7 @@ export default function App() {
             projUpdated = true;
           } else {
             const existing = projMap.get(sp.id);
-            if (sp.niche && !existing.niche) {
+            if (sp.notes !== existing.notes || sp.url !== existing.url || sp.services !== existing.services) {
               Object.assign(existing, sp);
               projUpdated = true;
             }
@@ -3539,7 +3550,7 @@ export default function App() {
       setProjects(proj);
       if (set) setSettings(set);
 
-      if (rep === null) {
+      if (rep === null || rep.length < 4) {
         const y = new Date();
         y.setDate(y.getDate() - 1);
         const yISO = y.toISOString().slice(0, 10);
@@ -3548,18 +3559,19 @@ export default function App() {
             id: uid("rep"),
             employeeId: "deepesh",
             date: yISO,
-            workingHours: 7.5,
-            workPlanned: "Fix crawl errors and update meta descriptions on 10 product pages.",
+            workingHours: 8.5,
+            workPlanned: "Complete routine 5-day Search Console indexing, Boon Doors bigrock migration & Pandit Crane call tracking ticket.",
             tasks: [
-              { id: uid("t"), title: "Fixed 8 crawl errors from Search Console", description: "", status: "Completed", priority: "High", timeSpent: 3, category: "Technical SEO" },
-              { id: uid("t"), title: "Meta description updates", description: "", status: "In Progress", priority: "Medium", timeSpent: 2, category: "On-page SEO" },
+              { id: uid("t"), title: "5-Day SEO Indexing for JEC, Agrasen, Purewood, Sandcolour & Infique", description: "Checked Google Search Console URL inspection, submitted newly created blogs for indexing.", status: "Completed", priority: "High", timeSpent: 3.5, category: "SEO" },
+              { id: uid("t"), title: "Pandit Crane Google Ads real-time call tracking verification", description: "Raised tracking ticket; confirmed real-time call routing works with 12-24h event lag.", status: "Completed", priority: "High", timeSpent: 2, category: "Analytics" },
+              { id: uid("t"), title: "Boon Doors & Purewood CRM plugin updates coordination", description: "Coordinated with Jitesh & Aryan for WordPress reCAPTCHA and CRM lead fields.", status: "Completed", priority: "Medium", timeSpent: 3, category: "Website Maintenance" },
             ],
             linkedTaskIds: [],
-            pendingWork: "2 pages still need meta updates.",
+            pendingWork: "Boon Doors nameserver migration status check with BigRock.",
             blockers: "",
             waitingFor: { type: "Nothing — not blocked", customText: "" },
-            tomorrowPlan: "Finish remaining meta descriptions, start keyword mapping.",
-            notes: "",
+            tomorrowPlan: "Check indexing statuses across all 21 client domains and verify Chisel Drop product SEO.",
+            notes: "All client SEO and project handovers on schedule.",
             attachmentNote: "",
             submittedAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -3569,17 +3581,18 @@ export default function App() {
             employeeId: "shivam",
             date: yISO,
             workingHours: 8.5,
-            workPlanned: "Sprint planning and React Native architecture code review.",
+            workPlanned: "Architecture review for Medical 365 React Native mobile app & Dockerized deployment pipeline.",
             tasks: [
-              { id: uid("t"), title: "Sprint architecture and code review for mobile app", description: "Reviewed PRs from Manish & Aryan.", status: "Completed", priority: "High", timeSpent: 4.5, category: "Architecture & Code Review" },
-              { id: uid("t"), title: "Optimized React state management & bundle size", description: "Reduced initial load time by 30%.", status: "Completed", priority: "High", timeSpent: 4, category: "Performance Optimization" },
+              { id: uid("t"), title: "Code review & architecture setup for Medical 365 React Native App", description: "Reviewed repository HMS-REACT-NATIVE-APP PRs from Aryan & Manish.", status: "Completed", priority: "High", timeSpent: 4, category: "Architecture & Code Review" },
+              { id: uid("t"), title: "MongoDB cluster stability & Docker LibreOffice PDF configuration", description: "Verified Linux Render server Docker setup for MS Word to PDF consent generation.", status: "Completed", priority: "High", timeSpent: 3, category: "Team Leadership" },
+              { id: uid("t"), title: "Team sync & technical backlog grooming with Pawan Sir", description: "Aligned priorities for offline access, AI keys, and Kindle Womb Next.js site.", status: "Completed", priority: "High", timeSpent: 1.5, category: "Sprint Planning" },
             ],
             linkedTaskIds: [],
-            pendingWork: "Next sprint milestone ticket grooming.",
+            pendingWork: "Finalize AI Voice Assistant prepaid billing and token usage limits.",
             blockers: "",
             waitingFor: { type: "Nothing — not blocked", customText: "" },
-            tomorrowPlan: "Conduct team standup, assist Aryan with payment module integration.",
-            notes: "Team sprint on track.",
+            tomorrowPlan: "Lead morning sync, assist Aryan with mobile app Doctor UI and review Manish's offline service worker.",
+            notes: "Technical sprint proceeding smoothly with Docker and React Native.",
             attachmentNote: "",
             submittedAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -3589,21 +3602,64 @@ export default function App() {
             employeeId: "manish",
             date: yISO,
             workingHours: 8,
-            workPlanned: "Integrate payments API and fix Android build.",
+            workPlanned: "Medical 365 offline access caching, AI Gemini 3.6 Flash assistant & IAPL weapons catalog.",
             tasks: [
-              { id: uid("t"), title: "Integrated payments API", description: "", status: "Completed", priority: "High", timeSpent: 4, category: "API Integration" },
-              { id: uid("t"), title: "Android release build failing", description: "", status: "Blocked", priority: "High", timeSpent: 2, category: "App Build" },
+              { id: uid("t"), title: "Implemented offline access system for Medical 365", description: "Configured offline service worker and cached patient records for offline clinic visits.", status: "Completed", priority: "High", timeSpent: 4, category: "React Native" },
+              { id: uid("t"), title: "AI Voice Assistant & Gemini 3.6 Flash clinical report integration", description: "Connected Gemini 3.6 Flash API for real-time report summaries ($0.075/1M tokens).", status: "In Progress", priority: "High", timeSpent: 3, category: "API Integration" },
+              { id: uid("t"), title: "Reviewed Imperial Armoury / IAPL weapons documentation", description: "Checked DSR-1 Sniper Rifle and Viper specification PDFs for upcoming catalog pages.", status: "Completed", priority: "Medium", timeSpent: 1, category: "UI Development" },
             ],
             linkedTaskIds: [],
-            pendingWork: "Android build issue.",
-            blockers: "Waiting on updated signing key from client.",
-            waitingFor: { type: "Client", customText: "" },
-            tomorrowPlan: "Chase client for signing key, continue UI polish.",
-            notes: "",
+            pendingWork: "AI Voice assistant prepaid API card configuration.",
+            blockers: "Need active Google AI Studio paid tier billing key for continuous production load.",
+            waitingFor: { type: "Manager", customText: "Pawan Sir card details for AI prepaid billing" },
+            tomorrowPlan: "Complete AI voice assistant integration and integrate DSR-1 Sniper Rifle assets.",
+            notes: "Offline mode and Gemini AI integration working properly in staging.",
             attachmentNote: "",
             submittedAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           },
+          {
+            id: uid("rep"),
+            employeeId: "aryan",
+            date: yISO,
+            workingHours: 8,
+            workPlanned: "Medical 365 React Native Mobile App UI, Kindle Womb website & Boon Doors plugin.",
+            tasks: [
+              { id: uid("t"), title: "Fixed Boon Doors & Purewood Smart Forms reCAPTCHA & Country Code", description: "Configured spam filters and country code dropdown on WordPress lead forms.", status: "Completed", priority: "High", timeSpent: 2.5, category: "Bug Fix" },
+              { id: uid("t"), title: "Medical 365 Mobile App - Hospital Admin & Doctor UI polish", description: "Fixed mobile responsive views, token handling, and Redux store state in React Native APK.", status: "In Progress", priority: "High", timeSpent: 4, category: "React Native" },
+              { id: uid("t"), title: "Kindle Womb IVF Next.js Website SEO & UI refinement", description: "Refactored high-converting appointment booking sections and responsive layout.", status: "In Progress", priority: "Medium", timeSpent: 1.5, category: "UI Development" },
+            ],
+            linkedTaskIds: [],
+            pendingWork: "Complete Doctor dashboard UI on iOS and Android APK.",
+            blockers: "",
+            waitingFor: { type: "Nothing — not blocked", customText: "" },
+            tomorrowPlan: "Finish Medical 365 mobile app UI polish and submit APK build for review.",
+            notes: "APK build generated and tested on Android emulator.",
+            attachmentNote: "",
+            submittedAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+          {
+            id: uid("rep"),
+            employeeId: "tushar",
+            date: yISO,
+            workingHours: 7.5,
+            workPlanned: "Finalize Medical 365 presentation deck, Chisel Drop jewelry catalog & SEO audit.",
+            tasks: [
+              { id: uid("t"), title: "Prepared Medical 365 Final Pitch Presentation (Medical365 final ppt.pptx)", description: "Created complete deck with module workflows, AI features, pricing plans, and client ROI.", status: "Completed", priority: "High", timeSpent: 4, category: "Reporting" },
+              { id: uid("t"), title: "Chisel Drop Earrings & Rings product editing & Shopify uploads", description: "Edited high-res jewelry images, updated descriptions, and uploaded 20+ products.", status: "Completed", priority: "Medium", timeSpent: 2.5, category: "SEO Data" },
+              { id: uid("t"), title: "Daily keyword tracking & competitor rankings for JEC & Agrasen", description: "Monitored admission queries and engineering course keyword rankings.", status: "Completed", priority: "Medium", timeSpent: 1, category: "Keyword Research" },
+            ],
+            linkedTaskIds: [],
+            pendingWork: "Final review feedback on PPT from Pawan Sir.",
+            blockers: "",
+            waitingFor: { type: "Approval", customText: "Pawan Sir PPT review" },
+            tomorrowPlan: "Incorporate changes in Medical 365 PPT and continue Shopify jewelry listings.",
+            notes: "PPT submitted to management for final client pitch.",
+            attachmentNote: "",
+            submittedAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          }
         ];
         setReports(demoReports);
         await storageSet("daily_reports", demoReports);
@@ -3611,12 +3667,17 @@ export default function App() {
         setReports(rep);
       }
 
-      if (tsk === null) {
+      if (tsk === null || tsk.length < 5) {
         const demoTasks = [
-          { id: uid("task"), title: "React Native architecture & release review", description: "Review app release pipeline and sprint deliverables.", assignedTo: "shivam", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-mobile", createdAt: new Date().toISOString() },
-          { id: uid("task"), title: "Improve Core Web Vitals on homepage", description: "Target LCP under 2.5s.", assignedTo: "deepesh", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-webmaint", createdAt: new Date().toISOString() },
-          { id: uid("task"), title: "Fix push notification bug on Android", description: "Firebase messaging token refresh issue.", assignedTo: "manish", priority: "High", dueDate: todayISO(), status: "Todo", projectId: "proj-mobile", createdAt: new Date().toISOString() },
-          { id: uid("task"), title: "Keyword research for new blog category", description: "Identify 30 high-intent keywords.", assignedTo: "tushar", priority: "Medium", dueDate: "", status: "Todo", projectId: "proj-seo", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Medical 365 React Native Mobile App UI & Doctor Dashboard polish", description: "Polish Hospital Admin and Doctor screens in React Native app (HMS-REACT-NATIVE-APP).", assignedTo: "aryan", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-medical365-app", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Kindle Womb IVF Next.js Website SEO & UI updates", description: "Enhance Next.js web portal ranking and responsive UI.", assignedTo: "aryan", priority: "Medium", dueDate: todayISO(), status: "Todo", projectId: "proj-kindle-womb", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Medical 365 AI Voice Assistant & Gemini 3.6 Flash integration", description: "Integrate AI clinical report summarization and voice queries with Gemini 3.6 Flash.", assignedTo: "manish", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-medical365", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Imperial Armoury / IAPL DSR-1 Sniper Rifle product catalog assets", description: "Build high-res tactical weapons catalog showcasing DSR-1 Sniper and Viper.", assignedTo: "manish", priority: "Medium", dueDate: todayISO(), status: "Todo", projectId: "proj-imperial-armoury", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Daily 5-Day Search Console indexing for all 21 client domains", description: "Perform routine Google Search Console inspection and indexing for JEC, Agrasen, Purewood, etc.", assignedTo: "deepesh", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-infique", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Pandit Crane Google Ads real-time call tracking analytics ticket", description: "Track real-time phone calls and verify 12-24h event conversion sync.", assignedTo: "deepesh", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-pandit-crane", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Architecture review & code review for Medical 365 React Native App", description: "Review code PRs, state management, and Docker deployment pipelines.", assignedTo: "shivam", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-medical365-app", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Medical 365 Final Pitch Presentation PPTX Review & edits", description: "Incorporate management feedback on Medical365 final ppt.pptx deck.", assignedTo: "tushar", priority: "High", dueDate: todayISO(), status: "Completed", projectId: "proj-medical365", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Chisel Drop Earring & Ring product editing & Shopify uploads", description: "Process high-resolution jewelry photos and optimize Shopify product titles.", assignedTo: "tushar", priority: "Medium", dueDate: todayISO(), status: "Completed", projectId: "proj-chisel-drop", createdAt: new Date().toISOString() }
         ];
         setTasks(demoTasks);
         await storageSet("tasks", demoTasks);
