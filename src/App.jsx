@@ -1,37 +1,172 @@
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, createContext, useContext } from "react";
 import {
   LayoutDashboard, ClipboardList, Users, FolderKanban, CalendarDays,
   Settings as SettingsIcon, LogOut, CheckCircle2, Circle, AlertCircle,
   Clock, Plus, X, Search, ChevronRight, ChevronDown, Trash2, Pencil,
-  ArrowLeft, Download, Bell, ShieldCheck, Paperclip, Loader2
+  ArrowLeft, Download, Bell, ShieldCheck, Paperclip, Loader2,
+  Sparkles, TrendingUp, Check, ExternalLink, AlertTriangle, Layers,
+  Activity, Filter, ArrowUpRight, BarChart3, Radio, RefreshCw
 } from "lucide-react";
 import { firestoreSubscribe } from "./firebase";
+
+/* ---------------------------------------------------------------------- */
+/* Toast System                                                           */
+/* ---------------------------------------------------------------------- */
+
+const ToastContext = createContext({ showToast: () => {} });
+
+function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState([]);
+
+  const showToast = useCallback((message, type = "success") => {
+    const id = Date.now() + Math.random().toString(36).substring(2, 6);
+    setToasts((prev) => [...prev, { id, message, type }]);
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3200);
+  }, []);
+
+  const removeToast = (id) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  return (
+    <ToastContext.Provider value={{ showToast }}>
+      {children}
+      {/* Toast Notification Container */}
+      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4 sm:px-0">
+        {toasts.map((t) => (
+          <div
+            key={t.id}
+            className={`pointer-events-auto flex items-center justify-between gap-3 px-4 py-3 rounded-xl shadow-lg border backdrop-blur-md transition-all duration-300 transform translate-y-0 ${
+              t.type === "success"
+                ? "bg-slate-900/95 border-slate-700/80 text-white"
+                : t.type === "error"
+                ? "bg-rose-900/95 border-rose-700/80 text-white"
+                : "bg-slate-900/95 border-slate-700/80 text-white"
+            }`}
+          >
+            <div className="flex items-center gap-2.5 text-sm font-medium">
+              {t.type === "success" ? (
+                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-rose-400 shrink-0" />
+              )}
+              <span>{t.message}</span>
+            </div>
+            <button
+              onClick={() => removeToast(t.id)}
+              className="text-slate-400 hover:text-white transition-colors"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+const useToast = () => useContext(ToastContext);
 
 /* ---------------------------------------------------------------------- */
 /* Seed / constant data                                                    */
 /* ---------------------------------------------------------------------- */
 
 const SEED_EMPLOYEES = [
-  { id: "deepesh", name: "Deepesh Yadav", role: "SEO & Website Maintenance", pin: "1111",
-    categories: ["SEO", "Website Maintenance", "Technical SEO", "On-page SEO", "Analytics", "Search Console", "Content", "Performance", "Bug Fix"] },
-  { id: "manish", name: "Manish", role: "React Native Developer", pin: "2222",
-    categories: ["React Native", "UI Development", "API Integration", "Bug Fix", "Testing", "Performance", "Git", "App Build", "Release"] },
-  { id: "aryan", name: "Aryan", role: "React Native Developer", pin: "3333",
-    categories: ["React Native", "UI Development", "API Integration", "Bug Fix", "Testing", "Performance", "Git", "App Build", "Release"] },
-  { id: "tushar", name: "Tushar", role: "SEO Intern", pin: "4444",
-    categories: ["Keyword Research", "Competitor Research", "Content Research", "On-page SEO", "Internal Linking", "SEO Data", "Reporting"] },
+  {
+    id: "deepesh",
+    name: "Deepesh Yadav",
+    role: "SEO & Website Maintenance",
+    pin: "1111",
+    avatarColor: "from-blue-500 to-indigo-600",
+    categories: [
+      "SEO",
+      "Website Maintenance",
+      "Technical SEO",
+      "On-page SEO",
+      "Analytics",
+      "Search Console",
+      "Content",
+      "Performance",
+      "Bug Fix"
+    ]
+  },
+  {
+    id: "manish",
+    name: "Manish",
+    role: "React Native Developer",
+    pin: "2222",
+    avatarColor: "from-violet-500 to-purple-600",
+    categories: [
+      "React Native",
+      "UI Development",
+      "API Integration",
+      "Bug Fix",
+      "Testing",
+      "Performance",
+      "Git",
+      "App Build",
+      "Release"
+    ]
+  },
+  {
+    id: "aryan",
+    name: "Aryan",
+    role: "React Native Developer",
+    pin: "3333",
+    avatarColor: "from-cyan-500 to-blue-600",
+    categories: [
+      "React Native",
+      "UI Development",
+      "API Integration",
+      "Bug Fix",
+      "Testing",
+      "Performance",
+      "Git",
+      "App Build",
+      "Release"
+    ]
+  },
+  {
+    id: "tushar",
+    name: "Tushar",
+    role: "SEO Intern",
+    pin: "4444",
+    avatarColor: "from-amber-500 to-orange-600",
+    categories: [
+      "Keyword Research",
+      "Competitor Research",
+      "Content Research",
+      "On-page SEO",
+      "Internal Linking",
+      "SEO Data",
+      "Reporting"
+    ]
+  },
 ];
 
 const ADMIN_PIN = "9999";
 
 const SEED_PROJECTS = [
-  { id: "proj-seo", name: "SEO", description: "Ongoing organic search work across company properties." },
-  { id: "proj-webmaint", name: "Website Maintenance", description: "Upkeep and fixes for the main company website." },
-  { id: "proj-mobile", name: "Mobile App", description: "The company's React Native mobile application." },
-  { id: "proj-client", name: "Client Website", description: "Work delivered for an external client site." },
+  { id: "proj-seo", name: "SEO & Growth", description: "Ongoing organic search work across company properties.", color: "bg-emerald-500" },
+  { id: "proj-webmaint", name: "Website Maintenance", description: "Upkeep and fixes for the main company website.", color: "bg-blue-500" },
+  { id: "proj-mobile", name: "Mobile App (React Native)", description: "The company's React Native mobile application.", color: "bg-indigo-500" },
+  { id: "proj-client", name: "Client Website", description: "Work delivered for an external client site.", color: "bg-purple-500" },
 ];
 
-const WAITING_FOR_OPTIONS = ["Manager", "Client", "Designer", "Developer", "Content", "Approval", "API/Backend", "Other", "Nothing — not blocked"];
+const WAITING_FOR_OPTIONS = [
+  "Manager",
+  "Client",
+  "Designer",
+  "Developer",
+  "Content",
+  "Approval",
+  "API/Backend",
+  "Other",
+  "Nothing — not blocked"
+];
+
 const TASK_STATUSES = ["Completed", "In Progress", "Pending", "Blocked"];
 const PRIORITIES = ["High", "Medium", "Low"];
 const ASSIGNED_TASK_STATUSES = ["Todo", "In Progress", "Completed", "Blocked"];
@@ -40,14 +175,17 @@ function todayISO() {
   const d = new Date();
   return d.toISOString().slice(0, 10);
 }
+
 function fmtDate(iso) {
   if (!iso) return "—";
   const d = new Date(iso + "T00:00:00");
-  return d.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  return d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 }
+
 function uid(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
+
 function greeting() {
   const h = new Date().getHours();
   if (h < 12) return "Good morning";
@@ -56,7 +194,7 @@ function greeting() {
 }
 
 /* ---------------------------------------------------------------------- */
-/* Storage helpers (shared, company-wide data)                            */
+/* Storage helpers (backed by Firebase with LocalStorage fallback)       */
 /* ---------------------------------------------------------------------- */
 
 async function storageGet(key, fallback) {
@@ -68,6 +206,7 @@ async function storageGet(key, fallback) {
     return fallback;
   }
 }
+
 async function storageSet(key, value) {
   try {
     await window.storage.set(key, JSON.stringify(value), true);
@@ -79,49 +218,108 @@ async function storageSet(key, value) {
 }
 
 /* ---------------------------------------------------------------------- */
-/* Small shared UI atoms                                                   */
+/* Polished UI Atoms                                                      */
 /* ---------------------------------------------------------------------- */
 
 function StatusPill({ status }) {
-  const map = {
-    Completed: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    "In Progress": "bg-amber-50 text-amber-700 border-amber-200",
-    Pending: "bg-slate-100 text-slate-600 border-slate-200",
-    Blocked: "bg-rose-50 text-rose-700 border-rose-200",
-    Todo: "bg-slate-100 text-slate-600 border-slate-200",
-    Submitted: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    Missing: "bg-rose-50 text-rose-700 border-rose-200",
+  const config = {
+    Completed: {
+      bg: "bg-emerald-50 text-emerald-700 border-emerald-200/80 ring-emerald-500/10",
+      dot: "bg-emerald-500"
+    },
+    Submitted: {
+      bg: "bg-emerald-50 text-emerald-700 border-emerald-200/80 ring-emerald-500/10",
+      dot: "bg-emerald-500"
+    },
+    "In Progress": {
+      bg: "bg-amber-50 text-amber-700 border-amber-200/80 ring-amber-500/10",
+      dot: "bg-amber-500"
+    },
+    Pending: {
+      bg: "bg-slate-100 text-slate-700 border-slate-200/80 ring-slate-500/10",
+      dot: "bg-slate-400"
+    },
+    Todo: {
+      bg: "bg-slate-100 text-slate-700 border-slate-200/80 ring-slate-500/10",
+      dot: "bg-slate-400"
+    },
+    Blocked: {
+      bg: "bg-rose-50 text-rose-700 border-rose-200/80 ring-rose-500/10",
+      dot: "bg-rose-500"
+    },
+    Missing: {
+      bg: "bg-rose-50 text-rose-700 border-rose-200/80 ring-rose-500/10",
+      dot: "bg-rose-500"
+    },
   };
+
+  const current = config[status] || {
+    bg: "bg-slate-100 text-slate-700 border-slate-200",
+    dot: "bg-slate-400"
+  };
+
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ${map[status] || "bg-slate-100 text-slate-600 border-slate-200"}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${
-        status === "Completed" || status === "Submitted" ? "bg-emerald-500"
-        : status === "In Progress" ? "bg-amber-500"
-        : status === "Blocked" || status === "Missing" ? "bg-rose-500"
-        : "bg-slate-400"}`} />
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ring-1 ${current.bg}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${current.dot}`} />
       {status}
     </span>
   );
 }
 
 function PriorityTag({ priority }) {
-  const map = { High: "text-rose-700 bg-rose-50", Medium: "text-amber-700 bg-amber-50", Low: "text-slate-600 bg-slate-100" };
-  return <span className={`rounded px-1.5 py-0.5 text-[11px] font-medium ${map[priority] || map.Low}`}>{priority}</span>;
-}
-
-function Card({ children, className = "" }) {
-  return <div className={`rounded-xl border border-slate-200 bg-white ${className}`}>{children}</div>;
-}
-
-function StatCard({ label, value, sub, tone = "slate" }) {
-  const toneMap = {
-    slate: "text-slate-900", emerald: "text-emerald-600", amber: "text-amber-600", rose: "text-rose-600", indigo: "text-indigo-600",
+  const map = {
+    High: "text-rose-700 bg-rose-50 border-rose-200/80",
+    Medium: "text-amber-700 bg-amber-50 border-amber-200/80",
+    Low: "text-slate-600 bg-slate-100 border-slate-200/80",
   };
   return (
-    <Card className="p-4">
-      <div className="text-xs font-medium text-slate-500">{label}</div>
-      <div className={`mt-1.5 text-2xl font-semibold tabular-nums ${toneMap[tone]}`}>{value}</div>
-      {sub && <div className="mt-0.5 text-xs text-slate-400">{sub}</div>}
+    <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold tracking-wide ${map[priority] || map.Low}`}>
+      <span className={`h-1 w-1 rounded-full ${priority === "High" ? "bg-rose-500" : priority === "Medium" ? "bg-amber-500" : "bg-slate-400"}`} />
+      {priority}
+    </span>
+  );
+}
+
+function Card({ children, className = "", onClick, hover = false }) {
+  return (
+    <div
+      onClick={onClick}
+      className={`rounded-2xl border border-slate-200/80 bg-white shadow-card transition-all duration-200 ${
+        hover || onClick ? "hover:border-slate-300 hover:shadow-card-hover cursor-pointer" : ""
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+function StatCard({ label, value, sub, tone = "slate", icon: Icon }) {
+  const toneMap = {
+    slate: { text: "text-slate-900", iconBg: "bg-slate-100 text-slate-600" },
+    emerald: { text: "text-emerald-600", iconBg: "bg-emerald-50 text-emerald-600 border border-emerald-100" },
+    amber: { text: "text-amber-600", iconBg: "bg-amber-50 text-amber-600 border border-amber-100" },
+    rose: { text: "text-rose-600", iconBg: "bg-rose-50 text-rose-600 border border-rose-100" },
+    indigo: { text: "text-indigo-600", iconBg: "bg-indigo-50 text-indigo-600 border border-indigo-100" },
+  };
+
+  const selectedTone = toneMap[tone] || toneMap.slate;
+
+  return (
+    <Card className="p-4 sm:p-5 flex flex-col justify-between">
+      <div className="flex items-start justify-between">
+        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{label}</span>
+        {Icon && (
+          <div className={`flex h-8 w-8 items-center justify-center rounded-xl ${selectedTone.iconBg}`}>
+            <Icon className="h-4 w-4" />
+          </div>
+        )}
+      </div>
+      <div className="mt-2.5">
+        <div className={`text-2xl sm:text-3xl font-bold tracking-tight tabular-nums ${selectedTone.text}`}>
+          {value}
+        </div>
+        {sub && <div className="mt-1 text-xs text-slate-400 font-medium">{sub}</div>}
+      </div>
     </Card>
   );
 }
@@ -129,33 +327,41 @@ function StatCard({ label, value, sub, tone = "slate" }) {
 function Field({ label, children, hint, required }) {
   return (
     <label className="block">
-      <span className="text-sm font-medium text-slate-700">{label}{required && <span className="text-rose-500"> *</span>}</span>
-      <div className="mt-1.5">{children}</div>
-      {hint && <span className="mt-1 block text-xs text-slate-400">{hint}</span>}
+      <span className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center justify-between">
+        <span>{label}{required && <span className="text-rose-500"> *</span>}</span>
+      </span>
+      <div>{children}</div>
+      {hint && <span className="mt-1.5 block text-xs text-slate-400 leading-relaxed">{hint}</span>}
     </label>
   );
 }
 
-const inputCls = "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-100";
-const btnPrimary = "inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors";
-const btnSecondary = "inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors";
-const btnGhost = "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700 transition-colors";
-const btnDanger = "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-medium text-rose-600 hover:bg-rose-50 transition-colors";
+const inputCls =
+  "w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 transition-all";
+const btnPrimary =
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-600 to-indigo-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:from-indigo-700 hover:to-indigo-800 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all";
+const btnSecondary =
+  "inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] transition-all";
+const btnGhost =
+  "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors";
+const btnDanger =
+  "inline-flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 transition-colors";
 
-function EmptyState({ icon: Icon, title, body }) {
+function EmptyState({ icon: Icon, title, body, action }) {
   return (
-    <div className="flex flex-col items-center justify-center py-14 text-center">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-slate-100">
-        <Icon className="h-5 w-5 text-slate-400" />
+    <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50/80 border border-indigo-100 text-indigo-600">
+        <Icon className="h-6 w-6" />
       </div>
-      <div className="text-sm font-medium text-slate-700">{title}</div>
+      <div className="text-sm font-semibold text-slate-800">{title}</div>
       {body && <div className="mt-1 max-w-xs text-xs text-slate-400">{body}</div>}
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
 
 /* ---------------------------------------------------------------------- */
-/* Login                                                                   */
+/* Login Screen                                                            */
 /* ---------------------------------------------------------------------- */
 
 function LoginScreen({ employees, onLogin }) {
@@ -165,75 +371,174 @@ function LoginScreen({ employees, onLogin }) {
   const [error, setError] = useState("");
 
   const handleSubmit = (e) => {
-    e.preventDefault();
+    if (e) e.preventDefault();
     if (mode === "admin") {
       if (pin === ADMIN_PIN) return onLogin({ role: "admin" });
-      setError("Incorrect PIN for Admin.");
+      setError("Incorrect PIN for Admin (Default: 9999).");
       return;
     }
     const emp = employees.find((e2) => e2.id === selected);
     if (emp && pin === emp.pin) return onLogin({ role: "employee", employeeId: emp.id });
-    setError("Incorrect PIN for this account.");
+    setError("Incorrect PIN for this employee.");
   };
 
+  const handleQuickLogin = (empId, empPin) => {
+    setSelected(empId);
+    setPin(empPin);
+    setMode("employee");
+    setError("");
+    onLogin({ role: "employee", employeeId: empId });
+  };
+
+  const handleAdminQuick = () => {
+    setMode("admin");
+    setPin("9999");
+    setError("");
+    onLogin({ role: "admin" });
+  };
+
+  const currentSelectedEmp = employees.find((e) => e.id === selected);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 text-center">
-          <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600">
-            <ClipboardList className="h-5 w-5 text-white" />
+    <div className="relative flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950 px-4 py-12 selection:bg-indigo-500 selection:text-white">
+      {/* Background Decorative Glow */}
+      <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl pointer-events-none" />
+      <div className="absolute bottom-10 right-10 h-72 w-72 rounded-full bg-violet-500/10 blur-3xl pointer-events-none" />
+
+      <div className="relative w-full max-w-md">
+        {/* Brand Header */}
+        <div className="mb-8 text-center">
+          <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 shadow-xl shadow-indigo-500/20 mb-3 border border-indigo-400/30">
+            <ClipboardList className="h-7 w-7 text-white" />
           </div>
-          <h1 className="text-lg font-semibold text-slate-900">Daily Work Console</h1>
-          <p className="mt-1 text-sm text-slate-500">Sign in to submit or review work updates.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-white">Daily Work System</h1>
+          <p className="mt-1 text-sm text-slate-400">Team daily reports & operations console</p>
         </div>
 
-        <Card className="p-5">
-          <div className="mb-4 flex rounded-lg bg-slate-100 p-1 text-sm">
+        <div className="overflow-hidden rounded-3xl border border-slate-800/80 bg-slate-900/80 p-6 sm:p-8 shadow-2xl backdrop-blur-xl">
+          {/* Mode Switcher */}
+          <div className="mb-6 flex rounded-xl bg-slate-950/60 p-1 border border-slate-800">
             <button
               type="button"
-              onClick={() => { setMode("employee"); setError(""); }}
-              className={`flex-1 rounded-md py-1.5 font-medium transition-colors ${mode === "employee" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
-            >Employee</button>
+              onClick={() => { setMode("employee"); setError(""); setPin(""); }}
+              className={`flex-1 rounded-lg py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                mode === "employee" ? "bg-indigo-600 text-white shadow-md" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Employee Access
+            </button>
             <button
               type="button"
-              onClick={() => { setMode("admin"); setError(""); }}
-              className={`flex-1 rounded-md py-1.5 font-medium transition-colors ${mode === "admin" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}`}
-            >Admin</button>
+              onClick={() => { setMode("admin"); setError(""); setPin(""); }}
+              className={`flex-1 rounded-lg py-2 text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                mode === "admin" ? "bg-indigo-600 text-white shadow-md" : "text-slate-400 hover:text-white"
+              }`}
+            >
+              Admin Portal
+            </button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === "employee" && (
-              <Field label="Your name">
-                <select className={inputCls} value={selected} onChange={(e) => { setSelected(e.target.value); setError(""); }}>
-                  {employees.map((e) => <option key={e.id} value={e.id}>{e.name} — {e.role}</option>)}
-                </select>
-              </Field>
+              <div>
+                <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">
+                  Select Team Member
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {employees.map((e) => {
+                    const isSelected = selected === e.id;
+                    return (
+                      <button
+                        key={e.id}
+                        type="button"
+                        onClick={() => { setSelected(e.id); setError(""); }}
+                        className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+                          isSelected
+                            ? "bg-indigo-600/20 border-indigo-500 text-white ring-2 ring-indigo-500/20"
+                            : "bg-slate-950/40 border-slate-800/80 text-slate-300 hover:border-slate-700 hover:bg-slate-800/40"
+                        }`}
+                      >
+                        <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold text-white bg-gradient-to-tr ${e.avatarColor || "from-indigo-500 to-violet-500"}`}>
+                          {e.name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs font-semibold">{e.name}</div>
+                          <div className="truncate text-[10px] text-slate-400">{e.role.split(" ")[0]}</div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             )}
-            <Field label={mode === "admin" ? "Admin PIN" : "PIN"} hint={mode === "employee" ? "Demo PINs: Deepesh 1111 · Manish 2222 · Aryan 3333 · Tushar 4444" : "Demo PIN: 9999"}>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                  {mode === "admin" ? "Admin Security PIN" : `PIN for ${currentSelectedEmp?.name.split(" ")[0]}`}
+                </label>
+                <span className="text-[11px] text-slate-400 font-medium">
+                  {mode === "admin" ? "Demo: 9999" : `PIN: ${currentSelectedEmp?.pin}`}
+                </span>
+              </div>
               <input
                 type="password"
                 inputMode="numeric"
-                className={inputCls}
+                className="w-full rounded-xl border border-slate-800 bg-slate-950/80 px-4 py-3 text-center text-xl font-bold tracking-widest text-white placeholder:text-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/20 transition-all"
                 value={pin}
                 onChange={(e) => { setPin(e.target.value); setError(""); }}
                 placeholder="••••"
+                maxLength={6}
                 autoFocus
               />
-            </Field>
-            {error && <p className="text-xs font-medium text-rose-600">{error}</p>}
-            <button type="submit" className={`${btnPrimary} w-full`}>Sign in</button>
+            </div>
+
+            {error && (
+              <div className="flex items-center gap-2 rounded-xl bg-rose-500/10 border border-rose-500/20 p-3 text-xs font-medium text-rose-400">
+                <AlertCircle className="h-4 w-4 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="w-full rounded-xl bg-gradient-to-r from-indigo-500 to-violet-600 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 hover:from-indigo-600 hover:to-violet-700 active:scale-[0.98] transition-all"
+            >
+              Sign In to Dashboard
+            </button>
           </form>
-        </Card>
-        <p className="mt-4 text-center text-xs text-slate-400">
-          Demo credentials only — this is a prototype login, not production-grade authentication.
-        </p>
+
+          {/* Quick 1-Click Access for Demo */}
+          <div className="mt-6 pt-5 border-t border-slate-800/80 text-center">
+            <div className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2.5">
+              1-Click Instant Login (Demo)
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {employees.map((e) => (
+                <button
+                  key={e.id}
+                  onClick={() => handleQuickLogin(e.id, e.pin)}
+                  className="rounded-lg bg-slate-800/60 px-2.5 py-1 text-[11px] font-medium text-slate-300 border border-slate-700/60 hover:bg-slate-700 hover:text-white transition-all"
+                >
+                  {e.name.split(" ")[0]}
+                </button>
+              ))}
+              <button
+                onClick={handleAdminQuick}
+                className="rounded-lg bg-indigo-900/40 px-2.5 py-1 text-[11px] font-medium text-indigo-300 border border-indigo-700/50 hover:bg-indigo-800 hover:text-white transition-all"
+              >
+                Admin
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
 /* ---------------------------------------------------------------------- */
-/* Shell / navigation                                                      */
+/* Shell / Layout                                                          */
 /* ---------------------------------------------------------------------- */
 
 function Shell({ session, currentEmployee, view, setView, onLogout, missingCount, children }) {
@@ -245,85 +550,161 @@ function Shell({ session, currentEmployee, view, setView, onLogout, missingCount
   ];
   const adminNav = [
     { id: "admin-dashboard", label: "Overview", icon: LayoutDashboard },
-    { id: "admin-employees", label: "Employees", icon: Users },
-    { id: "admin-tasks", label: "Tasks", icon: FolderKanban },
-    { id: "admin-projects", label: "Projects", icon: FolderKanban },
+    { id: "admin-employees", label: "Team Members", icon: Users },
+    { id: "admin-tasks", label: "Task Manager", icon: FolderKanban },
+    { id: "admin-projects", label: "Projects", icon: Layers },
     { id: "admin-history", label: "Report History", icon: CalendarDays },
-    { id: "admin-weekly", label: "Weekly Report", icon: ClipboardList },
+    { id: "admin-weekly", label: "Weekly Summary", icon: BarChart3 },
     { id: "admin-settings", label: "Settings", icon: SettingsIcon },
   ];
+
   const nav = session.role === "admin" ? adminNav : employeeNav;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-slate-50/50 text-slate-900">
       <div className="flex">
-        {/* Sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-20 hidden w-56 flex-col border-r border-slate-200 bg-white md:flex">
-          <div className="flex h-14 items-center gap-2 border-b border-slate-100 px-4">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-600">
-              <ClipboardList className="h-4 w-4 text-white" />
+        {/* Desktop Sidebar */}
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200/80 bg-white shadow-subtle md:flex">
+          {/* Workspace Brand */}
+          <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 shadow-md shadow-indigo-500/20 text-white">
+                <ClipboardList className="h-5 w-5" />
+              </div>
+              <div>
+                <span className="text-sm font-bold tracking-tight text-slate-900">Work Console</span>
+                <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-medium">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                  </span>
+                  <span>Cloud Sync Active</span>
+                </div>
+              </div>
             </div>
-            <span className="text-sm font-semibold">Work Console</span>
           </div>
-          <nav className="flex-1 space-y-0.5 p-3">
-            {nav.map((n) => (
-              <button
-                key={n.id}
-                onClick={() => setView(n.id)}
-                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  view === n.id ? "bg-indigo-50 text-indigo-700" : "text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                <span className="flex items-center gap-2.5"><n.icon className="h-4 w-4" />{n.label}</span>
-                {n.id === "admin-dashboard" && missingCount > 0 && (
-                  <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-600">{missingCount}</span>
-                )}
-              </button>
-            ))}
+
+          {/* Navigation Links */}
+          <nav className="flex-1 space-y-1 p-3.5 overflow-y-auto">
+            <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              {session.role === "admin" ? "Management" : "Workspace"}
+            </div>
+            {nav.map((n) => {
+              const active = view === n.id;
+              return (
+                <button
+                  key={n.id}
+                  onClick={() => setView(n.id)}
+                  className={`group flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all duration-150 ${
+                    active
+                      ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/20"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <n.icon className={`h-4 w-4 transition-colors ${active ? "text-white" : "text-slate-400 group-hover:text-slate-600"}`} />
+                    {n.label}
+                  </span>
+                  {n.id === "admin-dashboard" && missingCount > 0 && (
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? "bg-white text-indigo-700" : "bg-rose-100 text-rose-600"}`}>
+                      {missingCount} missing
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </nav>
-          <div className="border-t border-slate-100 p-3">
-            <div className="mb-2 flex items-center gap-2 rounded-lg px-2 py-1.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-xs font-semibold text-slate-600">
+
+          {/* User Profile Footer */}
+          <div className="border-t border-slate-100 p-3.5 bg-slate-50/50">
+            <div className="mb-2 flex items-center gap-3 rounded-xl p-2 bg-white border border-slate-200/80 shadow-subtle">
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white bg-gradient-to-tr ${
+                session.role === "admin" ? "from-indigo-600 to-slate-800" : (currentEmployee?.avatarColor || "from-indigo-500 to-violet-500")
+              }`}>
                 {session.role === "admin" ? "AD" : currentEmployee?.name?.slice(0, 2).toUpperCase()}
               </div>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-medium">{session.role === "admin" ? "Admin" : currentEmployee?.name}</div>
-                <div className="truncate text-xs text-slate-400">{session.role === "admin" ? "Full access" : currentEmployee?.role}</div>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-bold text-slate-900">
+                  {session.role === "admin" ? "Administrator" : currentEmployee?.name}
+                </div>
+                <div className="truncate text-[11px] text-slate-500 font-medium">
+                  {session.role === "admin" ? "Full Control" : currentEmployee?.role}
+                </div>
               </div>
             </div>
-            <button onClick={onLogout} className={`${btnGhost} w-full justify-start`}>
-              <LogOut className="h-4 w-4" /> Sign out
+            <button
+              onClick={onLogout}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 shadow-subtle hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all"
+            >
+              <LogOut className="h-3.5 w-3.5" /> Sign Out
             </button>
           </div>
         </aside>
 
-        {/* Mobile top bar + bottom nav */}
-        <div className="flex w-full flex-col md:ml-56">
-          <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-slate-200 bg-white/90 px-4 backdrop-blur md:hidden">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-md bg-indigo-600">
-                <ClipboardList className="h-4 w-4 text-white" />
+        {/* Main Content Area */}
+        <div className="flex w-full flex-col md:ml-64">
+          {/* Top Bar for Desktop & Mobile */}
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 sm:px-8 backdrop-blur-md">
+            <div className="flex items-center gap-3">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white md:hidden">
+                <ClipboardList className="h-4 w-4" />
               </div>
-              <span className="text-sm font-semibold">Work Console</span>
+              <div>
+                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+                  {session.role === "admin" ? "Admin Portal" : "Daily Work Console"}
+                </span>
+                <span className="text-sm font-bold text-slate-800 hidden sm:inline">
+                  {fmtDate(todayISO())}
+                </span>
+              </div>
             </div>
-            <button onClick={onLogout} className="text-slate-400"><LogOut className="h-5 w-5" /></button>
+
+            <div className="flex items-center gap-3">
+              {session.role === "employee" && (
+                <button
+                  onClick={() => setView("report")}
+                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200/80 px-3.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-all"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Submit Report
+                </button>
+              )}
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+                  {session.role === "admin" ? "Admin Mode" : session.employeeId}
+                </span>
+                <button
+                  onClick={onLogout}
+                  className="rounded-xl border border-slate-200 p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900 md:hidden"
+                  title="Sign out"
+                >
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
           </header>
 
-          <main className="flex-1 pb-20 md:pb-8">
-            <div className="mx-auto max-w-6xl px-4 py-6 md:px-8">{children}</div>
+          <main className="flex-1 pb-24 md:pb-12">
+            <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">{children}</div>
           </main>
 
-          <nav className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-slate-200 bg-white py-1.5 md:hidden">
-            {nav.slice(0, 5).map((n) => (
-              <button
-                key={n.id}
-                onClick={() => setView(n.id)}
-                className={`flex flex-col items-center gap-0.5 rounded-lg px-3 py-1.5 text-[11px] font-medium ${view === n.id ? "text-indigo-600" : "text-slate-400"}`}
-              >
-                <n.icon className="h-5 w-5" />
-                {n.label.split(" ")[0]}
-              </button>
-            ))}
+          {/* Mobile Bottom Navigation Bar */}
+          <nav className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-slate-200 bg-white/95 px-2 py-2 backdrop-blur-md md:hidden">
+            {nav.slice(0, 5).map((n) => {
+              const active = view === n.id;
+              return (
+                <button
+                  key={n.id}
+                  onClick={() => setView(n.id)}
+                  className={`flex flex-col items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                    active ? "text-indigo-600 font-bold" : "text-slate-400 hover:text-slate-600"
+                  }`}
+                >
+                  <n.icon className={`h-5 w-5 ${active ? "text-indigo-600" : "text-slate-400"}`} />
+                  <span className="truncate max-w-[64px]">{n.label.split(" ")[0]}</span>
+                </button>
+              );
+            })}
           </nav>
         </div>
       </div>
@@ -332,7 +713,7 @@ function Shell({ session, currentEmployee, view, setView, onLogout, missingCount
 }
 
 /* ---------------------------------------------------------------------- */
-/* Employee: Dashboard                                                     */
+/* Employee Views: Dashboard                                               */
 /* ---------------------------------------------------------------------- */
 
 function EmployeeDashboard({ employee, reports, tasks, setView }) {
@@ -345,74 +726,168 @@ function EmployeeDashboard({ employee, reports, tasks, setView }) {
   const assignedPending = myTasks.filter((t) => t.status !== "Completed");
   const assignedCompleted = myTasks.filter((t) => t.status === "Completed");
 
+  const hoursLogged = todaysReport?.workingHours || 0;
+  const hoursTarget = 8;
+  const hoursPercent = Math.min(100, Math.round((hoursLogged / hoursTarget) * 100));
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-900">{greeting()}, {employee.name.split(" ")[0]}</h1>
-        <p className="mt-0.5 text-sm text-slate-500">{fmtDate(today)} · {employee.role}</p>
+      {/* Header Banner */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {greeting()}, {employee.name.split(" ")[0]} 👋
+          </h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+            {fmtDate(today)} · {employee.role}
+          </p>
+        </div>
+        <div>
+          {todaysReport ? (
+            <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 border border-emerald-200 px-3 py-1 text-xs font-semibold text-emerald-700">
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              Daily Report Submitted for Today
+            </span>
+          ) : (
+            <button onClick={() => setView("report")} className={btnPrimary}>
+              <Plus className="h-4 w-4" /> Submit Today's Report
+            </button>
+          )}
+        </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Today's report" value={todaysReport ? "Submitted" : "Not submitted"} tone={todaysReport ? "emerald" : "rose"} />
-        <StatCard label="Tasks completed today" value={completedToday} tone="emerald" />
-        <StatCard label="Tasks pending today" value={pendingToday} tone="amber" />
-        <StatCard label="Hours logged today" value={todaysReport ? todaysReport.workingHours : "—"} />
+      {/* KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+        <StatCard
+          label="Today's Report"
+          value={todaysReport ? "Submitted" : "Pending"}
+          sub={todaysReport ? `Logged at ${new Date(todaysReport.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : "Due before deadline"}
+          tone={todaysReport ? "emerald" : "rose"}
+          icon={todaysReport ? CheckCircle2 : Clock}
+        />
+        <StatCard
+          label="Tasks Done Today"
+          value={completedToday}
+          sub={`${pendingToday} pending in today's log`}
+          tone="emerald"
+          icon={Check}
+        />
+        <StatCard
+          label="Hours Logged"
+          value={`${hoursLogged}h`}
+          sub={`${hoursPercent}% of ${hoursTarget}h target`}
+          tone={hoursLogged >= 7 ? "emerald" : "indigo"}
+          icon={Activity}
+        />
+        <StatCard
+          label="Assigned Tasks"
+          value={assignedPending.length}
+          sub={`${assignedCompleted.length} completed total`}
+          tone="amber"
+          icon={FolderKanban}
+        />
       </div>
 
+      {/* Action Banner if Not Submitted */}
       {!todaysReport && (
-        <Card className="flex flex-col items-start justify-between gap-3 border-indigo-200 bg-indigo-50 p-4 sm:flex-row sm:items-center">
-          <div>
-            <div className="text-sm font-semibold text-indigo-900">You haven't submitted today's report yet</div>
-            <div className="text-xs text-indigo-700">It only takes 2–3 minutes.</div>
-          </div>
-          <button onClick={() => setView("report")} className={btnPrimary}>Submit report</button>
-        </Card>
-      )}
-
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card className="p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Assigned tasks</h2>
-            <button onClick={() => setView("tasks")} className="flex items-center text-xs font-medium text-indigo-600 hover:underline">
-              View all <ChevronRight className="h-3.5 w-3.5" />
+        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-violet-50 p-5 shadow-card">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
+                <Sparkles className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-indigo-950">Submit your daily work summary</h3>
+                <p className="mt-0.5 text-xs text-indigo-700">
+                  Keep your team updated with tasks completed, hours spent, and any blockers. Takes ~2 minutes.
+                </p>
+              </div>
+            </div>
+            <button onClick={() => setView("report")} className={btnPrimary}>
+              Start Daily Report <ChevronRight className="h-4 w-4" />
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Two Column Grid: Assigned Tasks & Recent Reports */}
+      <div className="grid gap-5 md:grid-cols-2">
+        {/* Assigned Tasks Card */}
+        <Card className="p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <FolderKanban className="h-4 w-4 text-indigo-600" />
+              <h2 className="text-sm font-bold text-slate-900">Assigned Tasks</h2>
+            </div>
+            <button
+              onClick={() => setView("tasks")}
+              className="flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors"
+            >
+              View All <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
           {myTasks.length === 0 ? (
-            <EmptyState icon={FolderKanban} title="No tasks assigned yet" />
+            <EmptyState icon={FolderKanban} title="No tasks assigned yet" body="Assigned tasks from management will show up here." />
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {myTasks.slice(0, 4).map((t) => (
-                <div key={t.id} className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 px-3 py-2">
+                <div
+                  key={t.id}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-colors hover:bg-slate-50"
+                >
                   <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-slate-800">{t.title}</div>
-                    <div className="text-xs text-slate-400">{t.dueDate ? `Due ${fmtDate(t.dueDate)}` : "No due date"}</div>
+                    <div className="truncate text-xs font-bold text-slate-900">{t.title}</div>
+                    <div className="flex items-center gap-2 mt-1 text-[11px] text-slate-400">
+                      <PriorityTag priority={t.priority} />
+                      {t.dueDate && <span>Due {fmtDate(t.dueDate)}</span>}
+                    </div>
                   </div>
                   <StatusPill status={t.status} />
                 </div>
               ))}
-              <div className="pt-1 text-xs text-slate-400">{assignedCompleted.length} completed · {assignedPending.length} pending</div>
+              <div className="pt-2 text-xs font-medium text-slate-400 text-center">
+                {assignedCompleted.length} completed · {assignedPending.length} pending
+              </div>
             </div>
           )}
         </Card>
 
-        <Card className="p-4">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-slate-900">Recent reports</h2>
-            <button onClick={() => setView("history")} className="flex items-center text-xs font-medium text-indigo-600 hover:underline">
-              View all <ChevronRight className="h-3.5 w-3.5" />
+        {/* Recent Reports Card */}
+        <Card className="p-5">
+          <div className="mb-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CalendarDays className="h-4 w-4 text-indigo-600" />
+              <h2 className="text-sm font-bold text-slate-900">Recent Reports</h2>
+            </div>
+            <button
+              onClick={() => setView("history")}
+              className="flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-800 transition-colors"
+            >
+              View History <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
+
           {recentReports.length === 0 ? (
-            <EmptyState icon={CalendarDays} title="No reports submitted yet" />
+            <EmptyState icon={CalendarDays} title="No reports submitted yet" body="Your submitted daily reports will appear here." />
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {recentReports.map((r) => (
-                <div key={r.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2">
+                <div
+                  key={r.id}
+                  onClick={() => setView("history")}
+                  className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/50 p-3 transition-colors hover:bg-slate-50 cursor-pointer"
+                >
                   <div>
-                    <div className="text-sm font-medium text-slate-800">{fmtDate(r.date)}</div>
-                    <div className="text-xs text-slate-400">{r.tasks.length} task{r.tasks.length !== 1 ? "s" : ""} logged · {r.workingHours}h</div>
+                    <div className="text-xs font-bold text-slate-900">{fmtDate(r.date)}</div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">
+                      {r.tasks.length} task{r.tasks.length !== 1 ? "s" : ""} logged · {r.workingHours}h spent
+                    </div>
                   </div>
-                  <ChevronRight className="h-4 w-4 text-slate-300" />
+                  <div className="flex items-center gap-2">
+                    <StatusPill status="Submitted" />
+                    <ChevronRight className="h-4 w-4 text-slate-300" />
+                  </div>
                 </div>
               ))}
             </div>
@@ -429,47 +904,85 @@ function EmployeeDashboard({ employee, reports, tasks, setView }) {
 
 function TaskRow({ task, onChange, onRemove, categories }) {
   return (
-    <div className="rounded-lg border border-slate-200 p-3">
-      <div className="mb-2 flex items-start justify-between gap-2">
+    <div className="rounded-xl border border-slate-200/80 bg-slate-50/50 p-4 space-y-3 transition-all">
+      <div className="flex items-start justify-between gap-3">
         <input
-          className={`${inputCls} font-medium`}
-          placeholder="Task title"
+          className={`${inputCls} font-semibold text-slate-900`}
+          placeholder="Task title (e.g. Fixed crawl errors from Search Console)"
           value={task.title}
           onChange={(e) => onChange({ ...task, title: e.target.value })}
         />
-        <button onClick={onRemove} className="mt-0.5 shrink-0 text-slate-300 hover:text-rose-500"><X className="h-4 w-4" /></button>
+        <button
+          onClick={onRemove}
+          className="mt-1.5 shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 transition-colors"
+          title="Remove task"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
       </div>
+
       <textarea
-        className={`${inputCls} mb-2`}
+        className={inputCls}
         rows={2}
-        placeholder="Short description"
+        placeholder="Brief description or specific URLs/components worked on..."
         value={task.description}
         onChange={(e) => onChange({ ...task, description: e.target.value })}
       />
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <select className={inputCls} value={task.status} onChange={(e) => onChange({ ...task, status: e.target.value })}>
-          {TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}
-        </select>
-        <select className={inputCls} value={task.priority} onChange={(e) => onChange({ ...task, priority: e.target.value })}>
-          {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
-        </select>
-        <input
-          className={inputCls}
-          placeholder="Time (hrs)"
-          type="number" min="0" step="0.25"
-          value={task.timeSpent}
-          onChange={(e) => onChange({ ...task, timeSpent: e.target.value })}
-        />
-        <select className={inputCls} value={task.category} onChange={(e) => onChange({ ...task, category: e.target.value })}>
-          <option value="">Category…</option>
-          {categories.map((c) => <option key={c}>{c}</option>)}
-          <option value="__custom">Custom…</option>
-        </select>
+
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div>
+          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Status</label>
+          <select
+            className={inputCls}
+            value={task.status}
+            onChange={(e) => onChange({ ...task, status: e.target.value })}
+          >
+            {TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}
+          </select>
+        </div>
+
+        <div>
+          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Priority</label>
+          <select
+            className={inputCls}
+            value={task.priority}
+            onChange={(e) => onChange({ ...task, priority: e.target.value })}
+          >
+            {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+          </select>
+        </div>
+
+        <div>
+          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Hours Spent</label>
+          <input
+            className={inputCls}
+            placeholder="e.g. 2.5"
+            type="number"
+            min="0"
+            step="0.25"
+            value={task.timeSpent}
+            onChange={(e) => onChange({ ...task, timeSpent: e.target.value })}
+          />
+        </div>
+
+        <div>
+          <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Category</label>
+          <select
+            className={inputCls}
+            value={task.category}
+            onChange={(e) => onChange({ ...task, category: e.target.value })}
+          >
+            <option value="">Choose category…</option>
+            {categories.map((c) => <option key={c}>{c}</option>)}
+            <option value="__custom">+ Custom category…</option>
+          </select>
+        </div>
       </div>
+
       {task.category === "__custom" && (
         <input
-          className={`${inputCls} mt-2`}
-          placeholder="Enter custom category"
+          className={inputCls}
+          placeholder="Enter custom category name..."
           value={task.customCategory || ""}
           onChange={(e) => onChange({ ...task, customCategory: e.target.value })}
         />
@@ -483,10 +996,11 @@ function blankTask() {
 }
 
 function DailyReportForm({ employee, reports, onSave, assignedTasks, setView }) {
+  const { showToast } = useToast();
   const today = todayISO();
   const existing = reports.find((r) => r.employeeId === employee.id && r.date === today);
 
-  const [workingHours, setWorkingHours] = useState(existing?.workingHours ?? "");
+  const [workingHours, setWorkingHours] = useState(existing?.workingHours ?? "8");
   const [workPlanned, setWorkPlanned] = useState(existing?.workPlanned ?? "");
   const [taskList, setTaskList] = useState(existing?.tasks?.length ? existing.tasks : [blankTask()]);
   const [linkedTaskIds, setLinkedTaskIds] = useState(existing?.linkedTaskIds ?? []);
@@ -498,14 +1012,12 @@ function DailyReportForm({ employee, reports, onSave, assignedTasks, setView }) 
   const [notes, setNotes] = useState(existing?.notes ?? "");
   const [attachmentNote, setAttachmentNote] = useState(existing?.attachmentNote ?? "");
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   const openAssignedTasks = assignedTasks.filter((t) => t.assignedTo === employee.id && t.status !== "Completed");
 
   const updateTask = (idx, updated) => setTaskList((list) => list.map((t, i) => (i === idx ? updated : t)));
   const removeTask = (idx) => setTaskList((list) => (list.length === 1 ? list : list.filter((_, i) => i !== idx)));
   const addTask = () => setTaskList((list) => [...list, blankTask()]);
-
   const toggleLinked = (id) => setLinkedTaskIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
 
   const canSubmit = workingHours !== "" && taskList.some((t) => t.title.trim());
@@ -531,102 +1043,224 @@ function DailyReportForm({ employee, reports, onSave, assignedTasks, setView }) 
     };
     await onSave(report);
     setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
+    showToast(existing ? "Daily report updated successfully!" : "Daily report submitted & synced to cloud!");
+    setView("dashboard");
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-slate-900">Daily work report</h1>
-          <p className="mt-0.5 text-sm text-slate-500">{fmtDate(today)} · {employee.name}</p>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Daily Work Report</h1>
+          <p className="mt-0.5 text-sm text-slate-500 font-medium">
+            {fmtDate(today)} · {employee.name}
+          </p>
         </div>
-        {existing && <StatusPill status="Submitted" />}
+        {existing ? <StatusPill status="Submitted" /> : <span className="text-xs font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1 rounded-full">New Submission</span>}
       </div>
 
-      <Card className="space-y-4 p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Basic information</h2>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Working hours" required>
-            <input type="number" min="0" step="0.25" className={inputCls} placeholder="e.g. 7.5" value={workingHours} onChange={(e) => setWorkingHours(e.target.value)} />
+      {/* Section 1: Basic info & Working Hours */}
+      <Card className="p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Clock className="h-4 w-4 text-indigo-600" />
+          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Working Hours & General</h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Total Working Hours Today" required hint="Standard full day is 8.0 hours.">
+            <div className="space-y-2">
+              <input
+                type="number"
+                min="0"
+                step="0.25"
+                className={inputCls}
+                placeholder="e.g. 8.0"
+                value={workingHours}
+                onChange={(e) => setWorkingHours(e.target.value)}
+              />
+              {/* Quick Hours Preset Tags */}
+              <div className="flex items-center gap-1.5">
+                {[4, 6, 7.5, 8, 8.5, 9].map((h) => (
+                  <button
+                    key={h}
+                    type="button"
+                    onClick={() => setWorkingHours(String(h))}
+                    className={`rounded-lg px-2 py-0.5 text-xs font-semibold border transition-all ${
+                      String(workingHours) === String(h)
+                        ? "bg-indigo-600 text-white border-indigo-600"
+                        : "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200"
+                    }`}
+                  >
+                    {h}h
+                  </button>
+                ))}
+              </div>
+            </div>
           </Field>
-          <Field label="Date">
-            <input className={`${inputCls} bg-slate-50 text-slate-500`} value={fmtDate(today)} disabled />
+
+          <Field label="Report Date">
+            <input className={`${inputCls} bg-slate-100/80 text-slate-500 font-medium`} value={fmtDate(today)} disabled />
           </Field>
         </div>
-      </Card>
 
-      <Card className="space-y-3 p-4">
-        <Field label="Work planned today" hint="What were you supposed to work on today?">
-          <textarea className={inputCls} rows={2} value={workPlanned} onChange={(e) => setWorkPlanned(e.target.value)} />
+        <Field label="Work Planned Today" hint="What was on your agenda to work on today?">
+          <textarea
+            className={inputCls}
+            rows={2}
+            placeholder="e.g. Fix 5 top SEO errors, optimize product page schemas..."
+            value={workPlanned}
+            onChange={(e) => setWorkPlanned(e.target.value)}
+          />
         </Field>
       </Card>
 
+      {/* Section 2: Assigned Tasks Coverage */}
       {openAssignedTasks.length > 0 && (
-        <Card className="space-y-2 p-4">
-          <h2 className="text-sm font-semibold text-slate-900">Assigned tasks you worked on today</h2>
-          <p className="text-xs text-slate-400">Select any admin-assigned tasks this report covers.</p>
-          <div className="space-y-1.5">
-            {openAssignedTasks.map((t) => (
-              <label key={t.id} className="flex items-center gap-2 rounded-lg border border-slate-100 px-3 py-2 text-sm">
-                <input type="checkbox" checked={linkedTaskIds.includes(t.id)} onChange={() => toggleLinked(t.id)} className="h-4 w-4 rounded border-slate-300 text-indigo-600" />
-                <span className="flex-1">{t.title}</span>
-                <PriorityTag priority={t.priority} />
-              </label>
-            ))}
+        <Card className="p-5 sm:p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <FolderKanban className="h-4 w-4 text-indigo-600" />
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Covered Assigned Tasks</h2>
+          </div>
+          <p className="text-xs text-slate-400">Select any tasks assigned by management that this report covers.</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {openAssignedTasks.map((t) => {
+              const checked = linkedTaskIds.includes(t.id);
+              return (
+                <label
+                  key={t.id}
+                  className={`flex items-center gap-3 rounded-xl border p-3 cursor-pointer transition-all ${
+                    checked
+                      ? "bg-indigo-50/70 border-indigo-300 ring-1 ring-indigo-400"
+                      : "bg-slate-50/50 border-slate-200/80 hover:bg-slate-50"
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleLinked(t.id)}
+                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <span className="text-xs font-bold text-slate-800 block truncate">{t.title}</span>
+                    <PriorityTag priority={t.priority} />
+                  </div>
+                </label>
+              );
+            })}
           </div>
         </Card>
       )}
 
-      <Card className="space-y-3 p-4">
+      {/* Section 3: Tasks Worked On / Completed */}
+      <Card className="p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900">Work completed / in progress</h2>
-          <button onClick={addTask} className={btnGhost}><Plus className="h-4 w-4" /> Add task</button>
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+            <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Tasks Accomplished & Logged</h2>
+          </div>
+          <button onClick={addTask} className={btnSecondary}>
+            <Plus className="h-4 w-4" /> Add Task
+          </button>
         </div>
+
         <div className="space-y-3">
           {taskList.map((t, idx) => (
-            <TaskRow key={t.id} task={t} onChange={(u) => updateTask(idx, u)} onRemove={() => removeTask(idx)} categories={employee.categories} />
+            <TaskRow
+              key={t.id}
+              task={t}
+              onChange={(u) => updateTask(idx, u)}
+              onRemove={() => removeTask(idx)}
+              categories={employee.categories}
+            />
           ))}
         </div>
       </Card>
 
-      <Card className="space-y-4 p-4">
-        <Field label="Pending work" hint="What work is still pending?">
-          <textarea className={inputCls} rows={2} value={pendingWork} onChange={(e) => setPendingWork(e.target.value)} />
-        </Field>
-        <Field label="Blockers / problems" hint="What problem stopped or slowed your work?">
-          <textarea className={inputCls} rows={2} value={blockers} onChange={(e) => setBlockers(e.target.value)} />
-        </Field>
-        <Field label="Waiting for">
-          <select className={inputCls} value={waitingFor} onChange={(e) => setWaitingFor(e.target.value)}>
+      {/* Section 4: Blockers, Pending Work & Next Day Plan */}
+      <Card className="p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-amber-600" />
+          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Blockers & Tomorrow's Goals</h2>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Pending Work" hint="Tasks that were not finished today.">
+            <textarea
+              className={inputCls}
+              rows={2}
+              placeholder="e.g. 2 pages still need final meta updates..."
+              value={pendingWork}
+              onChange={(e) => setPendingWork(e.target.value)}
+            />
+          </Field>
+
+          <Field label="Blockers / Impediments" hint="What stopped or slowed your progress?">
+            <textarea
+              className={inputCls}
+              rows={2}
+              placeholder="e.g. Waiting on client API key..."
+              value={blockers}
+              onChange={(e) => setBlockers(e.target.value)}
+            />
+          </Field>
+        </div>
+
+        <Field label="Waiting For (Dependency)">
+          <select
+            className={inputCls}
+            value={waitingFor}
+            onChange={(e) => setWaitingFor(e.target.value)}
+          >
             {WAITING_FOR_OPTIONS.map((o) => <option key={o}>{o}</option>)}
           </select>
           {waitingFor === "Other" && (
-            <input className={`${inputCls} mt-2`} placeholder="Describe what you're waiting for" value={waitingForCustom} onChange={(e) => setWaitingForCustom(e.target.value)} />
+            <input
+              className={`${inputCls} mt-2`}
+              placeholder="Please specify what you are waiting for..."
+              value={waitingForCustom}
+              onChange={(e) => setWaitingForCustom(e.target.value)}
+            />
           )}
         </Field>
-        <Field label="Tomorrow's plan" hint="What do you plan to work on tomorrow?">
-          <textarea className={inputCls} rows={2} value={tomorrowPlan} onChange={(e) => setTomorrowPlan(e.target.value)} />
+
+        <Field label="Tomorrow's Plan" hint="What is your top priority for the next workday?">
+          <textarea
+            className={inputCls}
+            rows={2}
+            placeholder="e.g. Finish keyword research and audit the new mobile screens..."
+            value={tomorrowPlan}
+            onChange={(e) => setTomorrowPlan(e.target.value)}
+          />
         </Field>
-        <Field label="Additional notes" hint="Optional">
-          <textarea className={inputCls} rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </Field>
-        <Field label="Attachment" hint="Optional — describe or paste a link to a screenshot/file as proof of work">
+
+        <Field label="Proof of Work / Attachment Link" hint="Link to Figma, GitHub PR, Google Doc, or screenshot proof.">
           <div className="relative">
-            <Paperclip className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-            <input className={`${inputCls} pl-9`} placeholder="e.g. link to screenshot / doc" value={attachmentNote} onChange={(e) => setAttachmentNote(e.target.value)} />
+            <Paperclip className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+            <input
+              className={`${inputCls} pl-10`}
+              placeholder="https://... or description of proof"
+              value={attachmentNote}
+              onChange={(e) => setAttachmentNote(e.target.value)}
+            />
           </div>
         </Field>
       </Card>
 
-      <div className="sticky bottom-16 flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white/95 p-3 backdrop-blur md:bottom-0">
-        <button onClick={() => setView("dashboard")} className={btnSecondary}><ArrowLeft className="h-4 w-4" /> Back</button>
+      {/* Sticky Bottom Actions */}
+      <div className="sticky bottom-16 md:bottom-4 z-10 flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-modal backdrop-blur-md">
+        <button onClick={() => setView("dashboard")} className={btnSecondary}>
+          <ArrowLeft className="h-4 w-4" /> Cancel
+        </button>
+
         <div className="flex items-center gap-3">
-          {saved && <span className="text-xs font-medium text-emerald-600">Saved ✓</span>}
-          <button disabled={!canSubmit || saving} onClick={handleSubmit} className={btnPrimary}>
-            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-            {existing ? "Update report" : "Submit report"}
+          <button
+            disabled={!canSubmit || saving}
+            onClick={handleSubmit}
+            className={btnPrimary}
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+            {existing ? "Update Today's Report" : "Submit Daily Report"}
           </button>
         </div>
       </div>
@@ -635,39 +1269,118 @@ function DailyReportForm({ employee, reports, onSave, assignedTasks, setView }) 
 }
 
 /* ---------------------------------------------------------------------- */
-/* Employee: My Tasks                                                      */
+/* Employee: My Tasks View                                                 */
 /* ---------------------------------------------------------------------- */
 
 function MyTasks({ employee, tasks, onUpdateTask, projects }) {
+  const { showToast } = useToast();
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+
   const myTasks = tasks.filter((t) => t.assignedTo === employee.id);
-  const projectName = (id) => projects.find((p) => p.id === id)?.name || "—";
+  const projectName = (id) => projects.find((p) => p.id === id)?.name || "General";
+
+  const filtered = myTasks
+    .filter((t) => (filter === "all" ? true : t.status === filter))
+    .filter((t) => {
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return t.title.toLowerCase().includes(q) || (t.description || "").toLowerCase().includes(q);
+    });
+
+  const handleStatusChange = async (task, newStatus) => {
+    await onUpdateTask({ ...task, status: newStatus });
+    showToast(`Task marked as "${newStatus}"`);
+  };
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">My tasks</h1>
-      {myTasks.length === 0 ? (
-        <Card className="p-4"><EmptyState icon={FolderKanban} title="No tasks assigned" body="Tasks assigned to you by admin will appear here." /></Card>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Tasks</h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+            Manage your assigned deliverables and update statuses.
+          </p>
+        </div>
+        <div className="text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+          {myTasks.filter((t) => t.status === "Completed").length} / {myTasks.length} Completed
+        </div>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <Card className="p-3 sm:p-4 flex flex-col gap-3 sm:flex-row sm:items-center justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          {["all", ...ASSIGNED_TASK_STATUSES].map((s) => {
+            const count = s === "all" ? myTasks.length : myTasks.filter((t) => t.status === s).length;
+            return (
+              <button
+                key={s}
+                onClick={() => setFilter(s)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                  filter === s
+                    ? "bg-indigo-600 text-white shadow-sm"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                <span>{s === "all" ? "All Tasks" : s}</span>
+                <span className={`rounded-full px-1.5 py-0.2 text-[10px] ${filter === s ? "bg-indigo-800 text-indigo-100" : "bg-slate-200 text-slate-600"}`}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <input
+            className={`${inputCls} pl-9 py-1.5 text-xs`}
+            placeholder="Search tasks..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </div>
+      </Card>
+
+      {/* Task List */}
+      {filtered.length === 0 ? (
+        <Card className="p-6">
+          <EmptyState
+            icon={FolderKanban}
+            title={myTasks.length === 0 ? "No tasks assigned yet" : "No tasks match your filters"}
+            body={myTasks.length === 0 ? "Tasks assigned to you will appear here." : "Try clearing the search or status filter."}
+          />
+        </Card>
       ) : (
-        <div className="space-y-2">
-          {myTasks.map((t) => (
-            <Card key={t.id} className="p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-medium text-slate-900">{t.title}</div>
-                  {t.description && <div className="mt-0.5 text-sm text-slate-500">{t.description}</div>}
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <div className="grid gap-3">
+          {filtered.map((t) => (
+            <Card key={t.id} className="p-4 sm:p-5">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-center gap-2">
                     <PriorityTag priority={t.priority} />
-                    <span>{projectName(t.projectId)}</span>
-                    {t.dueDate && <span>Due {fmtDate(t.dueDate)}</span>}
+                    <span className="text-xs font-semibold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md">
+                      {projectName(t.projectId)}
+                    </span>
+                    {t.dueDate && (
+                      <span className="text-xs font-medium text-slate-400 flex items-center gap-1">
+                        <Clock className="h-3 w-3" /> Due {fmtDate(t.dueDate)}
+                      </span>
+                    )}
                   </div>
+                  <h3 className="text-sm font-bold text-slate-900">{t.title}</h3>
+                  {t.description && <p className="text-xs text-slate-500 leading-relaxed">{t.description}</p>}
                 </div>
-                <select
-                  className={`${inputCls} w-auto`}
-                  value={t.status}
-                  onChange={(e) => onUpdateTask({ ...t, status: e.target.value })}
-                >
-                  {ASSIGNED_TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}
-                </select>
+
+                <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                  <select
+                    className={`${inputCls} w-auto text-xs font-bold py-1.5`}
+                    value={t.status}
+                    onChange={(e) => handleStatusChange(t, e.target.value)}
+                  >
+                    {ASSIGNED_TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}
+                  </select>
+                </div>
               </div>
             </Card>
           ))}
@@ -681,39 +1394,79 @@ function MyTasks({ employee, tasks, onUpdateTask, projects }) {
 /* Employee: My Report History                                             */
 /* ---------------------------------------------------------------------- */
 
-function ReportDetail({ report, employeeName }) {
+function ReportDetailCard({ report, employeeName }) {
   return (
-    <Card className="space-y-4 p-4">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/60 pb-3">
         <div>
-          <div className="font-semibold text-slate-900">{fmtDate(report.date)}</div>
-          <div className="text-xs text-slate-400">{employeeName} · {report.workingHours}h logged</div>
+          <div className="text-sm font-bold text-slate-900">{fmtDate(report.date)}</div>
+          <div className="text-xs text-slate-500">{employeeName} · {report.workingHours} hours logged</div>
         </div>
+        <StatusPill status="Submitted" />
       </div>
-      {report.workPlanned && <div><div className="text-xs font-medium text-slate-500">Planned</div><p className="text-sm text-slate-700">{report.workPlanned}</p></div>}
+
+      {report.workPlanned && (
+        <div>
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Planned Agenda</span>
+          <p className="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-200/60 leading-relaxed">{report.workPlanned}</p>
+        </div>
+      )}
+
       <div>
-        <div className="mb-1.5 text-xs font-medium text-slate-500">Tasks ({report.tasks.length})</div>
-        <div className="space-y-1.5">
-          {report.tasks.map((t) => (
-            <div key={t.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
-              <span className="min-w-0 truncate">{t.title}</span>
+        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-2">
+          Tasks Logged ({report.tasks?.length || 0})
+        </span>
+        <div className="space-y-2">
+          {report.tasks?.map((t) => (
+            <div key={t.id} className="flex items-center justify-between rounded-xl bg-white border border-slate-200/60 p-3 text-xs">
+              <div className="min-w-0 pr-3">
+                <span className="font-bold text-slate-900 block truncate">{t.title}</span>
+                {t.description && <span className="text-slate-400 block truncate">{t.description}</span>}
+              </div>
               <div className="flex shrink-0 items-center gap-2">
-                <span className="text-xs text-slate-400">{t.timeSpent}h</span>
+                <span className="font-bold text-slate-700">{t.timeSpent}h</span>
                 <StatusPill status={t.status} />
               </div>
             </div>
           ))}
         </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {report.pendingWork && <div><div className="text-xs font-medium text-slate-500">Pending work</div><p className="text-sm text-slate-700">{report.pendingWork}</p></div>}
-        {report.blockers && <div><div className="text-xs font-medium text-slate-500">Blockers</div><p className="text-sm text-slate-700">{report.blockers}</p></div>}
-        <div><div className="text-xs font-medium text-slate-500">Waiting for</div><p className="text-sm text-slate-700">{report.waitingFor?.type}{report.waitingFor?.customText ? ` — ${report.waitingFor.customText}` : ""}</p></div>
-        {report.tomorrowPlan && <div><div className="text-xs font-medium text-slate-500">Tomorrow's plan</div><p className="text-sm text-slate-700">{report.tomorrowPlan}</p></div>}
+
+      <div className="grid gap-3 sm:grid-cols-2 text-xs">
+        {report.pendingWork && (
+          <div className="rounded-xl bg-white p-3 border border-slate-200/60">
+            <span className="text-[10px] font-bold text-amber-600 uppercase tracking-wider block mb-1">Pending Work</span>
+            <p className="text-slate-700">{report.pendingWork}</p>
+          </div>
+        )}
+
+        {report.blockers && (
+          <div className="rounded-xl bg-white p-3 border border-rose-200 bg-rose-50/20">
+            <span className="text-[10px] font-bold text-rose-600 uppercase tracking-wider block mb-1">Blockers</span>
+            <p className="text-slate-700">{report.blockers}</p>
+          </div>
+        )}
+
+        <div className="rounded-xl bg-white p-3 border border-slate-200/60">
+          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Waiting On</span>
+          <p className="font-semibold text-slate-800">{report.waitingFor?.type}{report.waitingFor?.customText ? ` (${report.waitingFor.customText})` : ""}</p>
+        </div>
+
+        {report.tomorrowPlan && (
+          <div className="rounded-xl bg-white p-3 border border-slate-200/60">
+            <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider block mb-1">Tomorrow's Plan</span>
+            <p className="text-slate-700">{report.tomorrowPlan}</p>
+          </div>
+        )}
       </div>
-      {report.notes && <div><div className="text-xs font-medium text-slate-500">Notes</div><p className="text-sm text-slate-700">{report.notes}</p></div>}
-      {report.attachmentNote && <div className="flex items-center gap-1.5 text-xs text-indigo-600"><Paperclip className="h-3.5 w-3.5" />{report.attachmentNote}</div>}
-    </Card>
+
+      {report.attachmentNote && (
+        <div className="flex items-center gap-2 rounded-xl bg-indigo-50/80 border border-indigo-100 p-3 text-xs text-indigo-700 font-semibold">
+          <Paperclip className="h-4 w-4 shrink-0" />
+          <span className="truncate">{report.attachmentNote}</span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -722,26 +1475,54 @@ function MyReportHistory({ employee, reports }) {
   const mine = reports.filter((r) => r.employeeId === employee.id).sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">My reports</h1>
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">My Reports History</h1>
+        <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+          View all your submitted daily work logs and hours.
+        </p>
+      </div>
+
       {mine.length === 0 ? (
-        <Card className="p-4"><EmptyState icon={CalendarDays} title="No reports yet" /></Card>
+        <Card className="p-6">
+          <EmptyState icon={CalendarDays} title="No reports yet" body="Your daily submissions will be archived here." />
+        </Card>
       ) : (
-        <div className="space-y-2">
-          {mine.map((r) => (
-            <div key={r.id}>
-              <Card className="cursor-pointer p-4" >
-                <div className="flex items-center justify-between" onClick={() => setOpenId(openId === r.id ? null : r.id)}>
-                  <div>
-                    <div className="font-medium text-slate-900">{fmtDate(r.date)}</div>
-                    <div className="text-xs text-slate-400">{r.tasks.length} tasks · {r.workingHours}h</div>
+        <div className="space-y-3">
+          {mine.map((r) => {
+            const isOpen = openId === r.id;
+            return (
+              <Card key={r.id} className="overflow-hidden">
+                <div
+                  onClick={() => setOpenId(isOpen ? null : r.id)}
+                  className="flex items-center justify-between p-4 sm:p-5 cursor-pointer hover:bg-slate-50/80 transition-colors"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 font-bold">
+                      <CalendarDays className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-slate-900">{fmtDate(r.date)}</div>
+                      <div className="text-xs text-slate-500 font-medium">
+                        {r.tasks.length} tasks logged · {r.workingHours}h spent
+                      </div>
+                    </div>
                   </div>
-                  <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${openId === r.id ? "rotate-180" : ""}`} />
+
+                  <div className="flex items-center gap-3">
+                    <StatusPill status="Submitted" />
+                    <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+                  </div>
                 </div>
+
+                {isOpen && (
+                  <div className="border-t border-slate-100 p-4 sm:p-5">
+                    <ReportDetailCard report={r} employeeName={employee.name} />
+                  </div>
+                )}
               </Card>
-              {openId === r.id && <div className="mt-2"><ReportDetail report={r} employeeName={employee.name} /></div>}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -749,7 +1530,7 @@ function MyReportHistory({ employee, reports }) {
 }
 
 /* ---------------------------------------------------------------------- */
-/* Admin: Overview Dashboard                                               */
+/* Admin Views: Overview Dashboard                                         */
 /* ---------------------------------------------------------------------- */
 
 function AdminDashboard({ employees, reports, tasks, setView, openEmployee }) {
@@ -762,6 +1543,8 @@ function AdminDashboard({ employees, reports, tasks, setView, openEmployee }) {
   const totalTasksPending = todaysReports.reduce((s, r) => s + r.tasks.filter((t) => t.status === "Pending" || t.status === "In Progress").length, 0);
   const totalBlocked = todaysReports.reduce((s, r) => s + r.tasks.filter((t) => t.status === "Blocked").length, 0);
   const totalHours = todaysReports.reduce((s, r) => s + (r.workingHours || 0), 0);
+
+  const submissionPercentage = Math.round((submittedIds.size / employees.length) * 100) || 0;
 
   const rowFor = (emp) => {
     const r = todaysReports.find((rep) => rep.employeeId === emp.id);
@@ -777,69 +1560,144 @@ function AdminDashboard({ employees, reports, tasks, setView, openEmployee }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-semibold text-slate-900">Today's team overview</h1>
-        <p className="mt-0.5 text-sm text-slate-500">{fmtDate(today)}</p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Total employees" value={employees.length} />
-        <StatCard label="Reports submitted" value={`${submittedIds.size}/${employees.length}`} tone="emerald" />
-        <StatCard label="Reports missing" value={missing.length} tone={missing.length ? "rose" : "slate"} />
-        <StatCard label="Total hours today" value={totalHours} />
-        <StatCard label="Tasks completed" value={totalTasksCompleted} tone="emerald" />
-        <StatCard label="Tasks pending" value={totalTasksPending} tone="amber" />
-        <StatCard label="Blocked tasks" value={totalBlocked} tone={totalBlocked ? "rose" : "slate"} />
-        <StatCard label="Open assigned tasks" value={tasks.filter((t) => t.status !== "Completed").length} />
-      </div>
-
-      {missing.length > 0 && (
-        <Card className="border-rose-200 bg-rose-50 p-4">
-          <div className="flex items-center gap-2 text-sm font-semibold text-rose-800">
-            <AlertCircle className="h-4 w-4" /> Daily reports missing
-          </div>
-          <div className="mt-2 space-y-1">
-            {missing.map((e) => (
-              <div key={e.id} className="flex items-center justify-between text-sm text-rose-700">
-                <span>{e.name} — {e.role}</span>
-              </div>
-            ))}
-          </div>
-          <button onClick={() => setView("admin-employees")} className={`${btnSecondary} mt-3 border-rose-300 bg-white text-rose-700 hover:bg-rose-100`}>
-            View missing reports
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Today's Operations Overview</h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">{fmtDate(today)} · Live Team Metrics</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => setView("admin-weekly")}
+            className={btnSecondary}
+          >
+            <BarChart3 className="h-4 w-4" /> Weekly Summary
           </button>
-        </Card>
+        </div>
+      </div>
+
+      {/* High-level KPI grid */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+        <StatCard
+          label="Team Submissions"
+          value={`${submittedIds.size}/${employees.length}`}
+          sub={`${submissionPercentage}% submitted today`}
+          tone={submissionPercentage === 100 ? "emerald" : "indigo"}
+          icon={Users}
+        />
+        <StatCard
+          label="Team Hours Logged"
+          value={`${totalHours}h`}
+          sub={`Avg ${submittedIds.size ? (totalHours / submittedIds.size).toFixed(1) : 0}h / person`}
+          tone="emerald"
+          icon={Clock}
+        />
+        <StatCard
+          label="Tasks Completed"
+          value={totalTasksCompleted}
+          sub={`${totalTasksPending} tasks still in progress`}
+          tone="emerald"
+          icon={CheckCircle2}
+        />
+        <StatCard
+          label="Active Blockers"
+          value={totalBlocked}
+          sub={totalBlocked > 0 ? "Requires manager assistance" : "No blockers reported"}
+          tone={totalBlocked > 0 ? "rose" : "slate"}
+          icon={AlertTriangle}
+        />
+      </div>
+
+      {/* Missing Submissions Banner */}
+      {missing.length > 0 && (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-5 shadow-card">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2 text-sm font-bold text-rose-900">
+                <AlertCircle className="h-4 w-4 text-rose-600" />
+                <span>{missing.length} Team Member{missing.length !== 1 ? "s" : ""} Haven't Submitted Today</span>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {missing.map((e) => (
+                  <span
+                    key={e.id}
+                    onClick={() => openEmployee(e.id)}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-white border border-rose-200/80 px-2.5 py-1 text-xs font-bold text-rose-700 shadow-subtle cursor-pointer hover:bg-rose-100/50"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                    {e.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button
+              onClick={() => setView("admin-employees")}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-rose-700 transition-all self-start sm:self-center"
+            >
+              View Team Status <ArrowUpRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
       )}
 
+      {/* Live Employee Status Table */}
       <Card className="overflow-hidden">
-        <div className="border-b border-slate-100 p-4">
-          <h2 className="text-sm font-semibold text-slate-900">Today's employee status</h2>
+        <div className="border-b border-slate-100 p-4 sm:p-5 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-indigo-600" />
+            <h2 className="text-sm font-bold text-slate-900">Today's Employee Submission Matrix</h2>
+          </div>
+          <span className="text-xs font-semibold text-slate-400">Click row for full drilldown</span>
         </div>
+
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-slate-100 text-left text-xs font-medium text-slate-400">
-                <th className="px-4 py-2.5">Employee</th>
-                <th className="px-4 py-2.5">Role</th>
-                <th className="px-4 py-2.5">Report</th>
-                <th className="px-4 py-2.5">Completed</th>
-                <th className="px-4 py-2.5">Pending</th>
-                <th className="px-4 py-2.5">Blocked</th>
-                <th className="px-4 py-2.5">Hours</th>
+              <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                <th className="px-5 py-3">Employee</th>
+                <th className="px-5 py-3">Role</th>
+                <th className="px-5 py-3">Status</th>
+                <th className="px-5 py-3 text-center">Done</th>
+                <th className="px-5 py-3 text-center">Pending</th>
+                <th className="px-5 py-3 text-center">Blocked</th>
+                <th className="px-5 py-3 text-right">Hours</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="divide-y divide-slate-100">
               {employees.map((emp) => {
                 const row = rowFor(emp);
                 return (
-                  <tr key={emp.id} onClick={() => openEmployee(emp.id)} className="cursor-pointer border-b border-slate-50 last:border-0 hover:bg-slate-50">
-                    <td className="px-4 py-3 font-medium text-slate-900">{emp.name}</td>
-                    <td className="px-4 py-3 text-slate-500">{emp.role}</td>
-                    <td className="px-4 py-3"><StatusPill status={row.submitted ? "Submitted" : "Missing"} /></td>
-                    <td className="px-4 py-3 tabular-nums">{row.completed ?? "—"}</td>
-                    <td className="px-4 py-3 tabular-nums">{row.pending ?? "—"}</td>
-                    <td className="px-4 py-3 tabular-nums">{row.blocked ?? "—"}</td>
-                    <td className="px-4 py-3 tabular-nums">{row.hours ?? "—"}</td>
+                  <tr
+                    key={emp.id}
+                    onClick={() => openEmployee(emp.id)}
+                    className="cursor-pointer transition-colors hover:bg-slate-50/80 group"
+                  >
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white bg-gradient-to-tr ${emp.avatarColor || "from-indigo-500 to-violet-500"}`}>
+                          {emp.name.slice(0, 2).toUpperCase()}
+                        </div>
+                        <span className="font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                          {emp.name}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 text-xs font-medium text-slate-500">{emp.role}</td>
+                    <td className="px-5 py-4">
+                      <StatusPill status={row.submitted ? "Submitted" : "Missing"} />
+                    </td>
+                    <td className="px-5 py-4 text-center font-bold text-emerald-600 tabular-nums">
+                      {row.completed ?? "—"}
+                    </td>
+                    <td className="px-5 py-4 text-center font-bold text-amber-600 tabular-nums">
+                      {row.pending ?? "—"}
+                    </td>
+                    <td className="px-5 py-4 text-center font-bold text-rose-600 tabular-nums">
+                      {row.blocked ?? "—"}
+                    </td>
+                    <td className="px-5 py-4 text-right font-bold text-slate-900 tabular-nums">
+                      {row.hours !== null ? `${row.hours}h` : "—"}
+                    </td>
                   </tr>
                 );
               })}
@@ -852,7 +1710,7 @@ function AdminDashboard({ employees, reports, tasks, setView, openEmployee }) {
 }
 
 /* ---------------------------------------------------------------------- */
-/* Admin: Employee list + detail                                           */
+/* Admin: Team Members & Detail Drilldown                                  */
 /* ---------------------------------------------------------------------- */
 
 function AdminEmployeeDetail({ employee, reports, tasks, onBack }) {
@@ -860,7 +1718,7 @@ function AdminEmployeeDetail({ employee, reports, tasks, onBack }) {
   const today = todayISO();
   const todaysReport = myReports.find((r) => r.date === today);
   const last7 = myReports.slice(0, 7);
-  const missingDays = 7 - last7.length;
+  const missingDays = Math.max(0, 7 - last7.length);
 
   const totalCompleted = myReports.reduce((s, r) => s + r.tasks.filter((t) => t.status === "Completed").length, 0);
   const totalPending = myReports.reduce((s, r) => s + r.tasks.filter((t) => t.status !== "Completed").length, 0);
@@ -870,53 +1728,70 @@ function AdminEmployeeDetail({ employee, reports, tasks, onBack }) {
 
   return (
     <div className="space-y-6">
-      <button onClick={onBack} className={btnGhost}><ArrowLeft className="h-4 w-4" /> Back to overview</button>
-      <div>
-        <h1 className="text-xl font-semibold text-slate-900">{employee.name}</h1>
-        <p className="mt-0.5 text-sm text-slate-500">{employee.role}</p>
+      <div className="flex items-center gap-3">
+        <button onClick={onBack} className={btnSecondary}>
+          <ArrowLeft className="h-4 w-4" /> Back to Team
+        </button>
       </div>
 
-      <Card className="p-4">
-        <h2 className="mb-3 text-sm font-semibold text-slate-900">Today's work</h2>
-        {todaysReport ? (
-          <ReportDetail report={todaysReport} employeeName={employee.name} />
-        ) : (
-          <EmptyState icon={AlertCircle} title="No report submitted today" />
-        )}
-      </Card>
-
-      <Card className="p-4">
-        <h2 className="mb-3 text-sm font-semibold text-slate-900">Performance overview</h2>
-        <p className="mb-3 text-xs text-slate-400">Calculated only from submitted reports — not an estimated score.</p>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatCard label="Reports submitted" value={myReports.length} />
-          <StatCard label="Reports missing (last 7d)" value={missingDays > 0 ? missingDays : 0} tone={missingDays > 0 ? "rose" : "slate"} />
-          <StatCard label="Tasks completed" value={totalCompleted} tone="emerald" />
-          <StatCard label="Tasks pending" value={totalPending} tone="amber" />
-          <StatCard label="Blocked tasks" value={totalBlocked} tone={totalBlocked ? "rose" : "slate"} />
-          <StatCard label="Avg. hours / report" value={avgHours} />
+      {/* Employee Profile Header */}
+      <Card className="p-5 sm:p-6 bg-gradient-to-r from-slate-900 to-indigo-950 text-white border-0">
+        <div className="flex items-center gap-4">
+          <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-xl font-bold text-white bg-gradient-to-tr ${employee.avatarColor || "from-indigo-500 to-violet-500"} shadow-lg`}>
+            {employee.name.slice(0, 2).toUpperCase()}
+          </div>
+          <div>
+            <h1 className="text-xl sm:text-2xl font-bold text-white">{employee.name}</h1>
+            <p className="text-xs sm:text-sm text-indigo-200 font-medium">{employee.role}</p>
+            <div className="mt-2 flex items-center gap-2">
+              <span className="rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-mono text-slate-300">
+                PIN: {employee.pin}
+              </span>
+            </div>
+          </div>
         </div>
       </Card>
 
-      <Card className="p-4">
-        <h2 className="mb-3 text-sm font-semibold text-slate-900">Assigned tasks</h2>
-        {myAssignedTasks.length === 0 ? <EmptyState icon={FolderKanban} title="No tasks assigned" /> : (
-          <div className="space-y-1.5">
-            {myAssignedTasks.map((t) => (
-              <div key={t.id} className="flex items-center justify-between rounded-lg border border-slate-100 px-3 py-2 text-sm">
-                <span>{t.title}</span>
-                <StatusPill status={t.status} />
-              </div>
-            ))}
-          </div>
+      {/* Today's Submission Highlight */}
+      <Card className="p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider">Today's Work Log</h2>
+          {todaysReport ? <StatusPill status="Submitted" /> : <StatusPill status="Missing" />}
+        </div>
+        {todaysReport ? (
+          <ReportDetailCard report={todaysReport} employeeName={employee.name} />
+        ) : (
+          <EmptyState
+            icon={AlertCircle}
+            title="No report submitted today"
+            body="This team member has not submitted their daily report yet."
+          />
         )}
       </Card>
 
-      <Card className="p-4">
-        <h2 className="mb-3 text-sm font-semibold text-slate-900">Recent work (last 7 reports)</h2>
-        {last7.length === 0 ? <EmptyState icon={CalendarDays} title="No reports yet" /> : (
-          <div className="space-y-3">
-            {last7.map((r) => <ReportDetail key={r.id} report={r} employeeName={employee.name} />)}
+      {/* Metrics Breakdown */}
+      <div>
+        <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-3">Performance & Hours Summary</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-6">
+          <StatCard label="Total Reports" value={myReports.length} tone="indigo" />
+          <StatCard label="Missing (7d)" value={missingDays} tone={missingDays > 0 ? "rose" : "emerald"} />
+          <StatCard label="Done Tasks" value={totalCompleted} tone="emerald" />
+          <StatCard label="Pending Tasks" value={totalPending} tone="amber" />
+          <StatCard label="Blockers Logged" value={totalBlocked} tone={totalBlocked > 0 ? "rose" : "slate"} />
+          <StatCard label="Avg Hours" value={`${avgHours}h`} tone="indigo" />
+        </div>
+      </div>
+
+      {/* Recent 7 Reports Timeline */}
+      <Card className="p-5">
+        <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider mb-4">Past 7 Work Reports</h2>
+        {last7.length === 0 ? (
+          <EmptyState icon={CalendarDays} title="No reports on file" />
+        ) : (
+          <div className="space-y-4">
+            {last7.map((r) => (
+              <ReportDetailCard key={r.id} report={r} employeeName={employee.name} />
+            ))}
           </div>
         )}
       </Card>
@@ -927,28 +1802,449 @@ function AdminEmployeeDetail({ employee, reports, tasks, onBack }) {
 function AdminEmployees({ employees, reports, onOpen }) {
   const today = todayISO();
   const submittedIds = new Set(reports.filter((r) => r.date === today).map((r) => r.employeeId));
+
   return (
-    <div className="space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">Employees</h1>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {employees.map((e) => (
-          <Card key={e.id} className="cursor-pointer p-4 hover:border-indigo-200" >
-            <div onClick={() => onOpen(e.id)} className="flex items-center justify-between">
-              <div>
-                <div className="font-medium text-slate-900">{e.name}</div>
-                <div className="text-sm text-slate-500">{e.role}</div>
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Team Members</h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+            Overview of all employees, login PINs, and submission statuses.
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {employees.map((e) => {
+          const empReports = reports.filter((r) => r.employeeId === e.id);
+          const submittedToday = submittedIds.has(e.id);
+          return (
+            <Card
+              key={e.id}
+              onClick={() => onOpen(e.id)}
+              className="p-5 hover:border-indigo-300 hover:shadow-card-hover transition-all cursor-pointer group"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3.5">
+                  <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-base font-bold text-white bg-gradient-to-tr ${e.avatarColor || "from-indigo-500 to-violet-500"} shadow-md`}>
+                    {e.name.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900 group-hover:text-indigo-600 transition-colors">
+                      {e.name}
+                    </h3>
+                    <p className="text-xs text-slate-500 font-medium">{e.role}</p>
+                    <div className="mt-1 flex items-center gap-2">
+                      <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-mono text-slate-600">
+                        PIN: {e.pin}
+                      </span>
+                      <span className="text-[11px] text-slate-400">
+                        {empReports.length} reports logged
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-end gap-2">
+                  <StatusPill status={submittedToday ? "Submitted" : "Missing"} />
+                  <span className="text-xs font-bold text-indigo-600 flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                    View <ChevronRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
               </div>
-              <StatusPill status={submittedIds.has(e.id) ? "Submitted" : "Missing"} />
-            </div>
-          </Card>
-        ))}
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
 }
 
 /* ---------------------------------------------------------------------- */
-/* Admin: Report History (filterable)                                      */
+/* Admin: Task Management                                                  */
+/* ---------------------------------------------------------------------- */
+
+function TaskFormModal({ employees, projects, initial, onSave, onClose }) {
+  const [title, setTitle] = useState(initial?.title || "");
+  const [description, setDescription] = useState(initial?.description || "");
+  const [assignedTo, setAssignedTo] = useState(initial?.assignedTo || employees[0]?.id || "");
+  const [priority, setPriority] = useState(initial?.priority || "Medium");
+  const [dueDate, setDueDate] = useState(initial?.dueDate || todayISO());
+  const [status, setStatus] = useState(initial?.status || "Todo");
+  const [projectId, setProjectId] = useState(initial?.projectId || projects[0]?.id || "");
+
+  const save = () => {
+    if (!title.trim()) return;
+    onSave({
+      id: initial?.id || uid("task"),
+      title,
+      description,
+      assignedTo,
+      priority,
+      dueDate,
+      status,
+      projectId,
+      createdAt: initial?.createdAt || new Date().toISOString(),
+    });
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm animate-in fade-in duration-200">
+      <Card className="w-full max-w-lg overflow-hidden shadow-modal rounded-3xl">
+        <div className="flex items-center justify-between border-b border-slate-100 p-5">
+          <div className="flex items-center gap-2">
+            <FolderKanban className="h-4 w-4 text-indigo-600" />
+            <h2 className="text-base font-bold text-slate-900">{initial ? "Edit Task" : "Create New Task"}</h2>
+          </div>
+          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-4 p-5 sm:p-6 max-h-[75vh] overflow-y-auto">
+          <Field label="Task Title" required>
+            <input
+              className={inputCls}
+              placeholder="e.g. Audit mobile checkout crash on Android"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              autoFocus
+            />
+          </Field>
+
+          <Field label="Description">
+            <textarea
+              className={inputCls}
+              rows={3}
+              placeholder="Additional details, scope, or URLs..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </Field>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Assign To">
+              <select className={inputCls} value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}>
+                {employees.map((e) => (
+                  <option key={e.id} value={e.id}>{e.name} ({e.role.split(" ")[0]})</option>
+                ))}
+              </select>
+            </Field>
+
+            <Field label="Priority">
+              <select className={inputCls} value={priority} onChange={(e) => setPriority(e.target.value)}>
+                {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+              </select>
+            </Field>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Due Date">
+              <input type="date" className={inputCls} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+            </Field>
+
+            <Field label="Status">
+              <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value)}>
+                {ASSIGNED_TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}
+              </select>
+            </Field>
+          </div>
+
+          <Field label="Project / Category">
+            <select className={inputCls} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
+              <option value="">No Project (General)</option>
+              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </Field>
+        </div>
+
+        <div className="flex items-center justify-end gap-2 border-t border-slate-100 p-4 sm:p-5 bg-slate-50/50">
+          <button onClick={onClose} className={btnSecondary}>Cancel</button>
+          <button onClick={save} disabled={!title.trim()} className={btnPrimary}>
+            {initial ? "Save Changes" : "Create & Assign Task"}
+          </button>
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+function AdminTasks({ employees, tasks, projects, onSave, onDelete }) {
+  const { showToast } = useToast();
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [assigneeFilter, setAssigneeFilter] = useState("all");
+  const [search, setSearch] = useState("");
+
+  const empName = (id) => employees.find((e) => e.id === id)?.name || "—";
+  const projectName = (id) => projects.find((p) => p.id === id)?.name || "General";
+
+  const filtered = tasks
+    .filter((t) => (statusFilter === "all" ? true : t.status === statusFilter))
+    .filter((t) => (assigneeFilter === "all" ? true : t.assignedTo === assigneeFilter))
+    .filter((t) => {
+      if (!search.trim()) return true;
+      const q = search.toLowerCase();
+      return t.title.toLowerCase().includes(q) || (t.description || "").toLowerCase().includes(q);
+    });
+
+  const handleDelete = async (id) => {
+    if (confirm("Are you sure you want to delete this task?")) {
+      await onDelete(id);
+      showToast("Task deleted");
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Task Manager</h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+            Assign deliverables to team members and track execution in real time.
+          </p>
+        </div>
+        <button
+          onClick={() => { setEditing(null); setModalOpen(true); }}
+          className={btnPrimary}
+        >
+          <Plus className="h-4 w-4" /> Create New Task
+        </button>
+      </div>
+
+      {/* Filter and Search Bar */}
+      <Card className="p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="flex-1 relative">
+            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+            <input
+              className={`${inputCls} pl-10 text-xs`}
+              placeholder="Search by task title or keywords..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <select
+              className={`${inputCls} w-auto text-xs font-semibold`}
+              value={assigneeFilter}
+              onChange={(e) => setAssigneeFilter(e.target.value)}
+            >
+              <option value="all">All Assignees</option>
+              {employees.map((e) => (
+                <option key={e.id} value={e.id}>{e.name}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 pt-1 border-t border-slate-100">
+          {["all", ...ASSIGNED_TASK_STATUSES].map((s) => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
+                statusFilter === s
+                  ? "bg-indigo-600 text-white shadow-sm"
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+              }`}
+            >
+              {s === "all" ? "All Statuses" : s}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      {/* Tasks List */}
+      {filtered.length === 0 ? (
+        <Card className="p-6">
+          <EmptyState
+            icon={FolderKanban}
+            title="No tasks match these filters"
+            body="Try resetting the filters or create a new task."
+            action={
+              <button onClick={() => { setEditing(null); setModalOpen(true); }} className={btnPrimary}>
+                <Plus className="h-4 w-4" /> Create Task
+              </button>
+            }
+          />
+        </Card>
+      ) : (
+        <div className="grid gap-3">
+          {filtered.map((t) => (
+            <Card key={t.id} className="p-4 sm:p-5 hover:border-slate-300 transition-all">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <PriorityTag priority={t.priority} />
+                    <span className="text-xs font-semibold text-indigo-700 bg-indigo-50 border border-indigo-100 px-2 py-0.5 rounded-md">
+                      {projectName(t.projectId)}
+                    </span>
+                    <span className="text-xs font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">
+                      👤 {empName(t.assignedTo)}
+                    </span>
+                    {t.dueDate && (
+                      <span className="text-xs text-slate-400 font-medium">
+                        Due {fmtDate(t.dueDate)}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="text-sm font-bold text-slate-900">{t.title}</h3>
+                  {t.description && <p className="text-xs text-slate-500 leading-relaxed">{t.description}</p>}
+                </div>
+
+                <div className="flex shrink-0 items-center gap-2 self-end sm:self-center">
+                  <StatusPill status={t.status} />
+                  <button
+                    onClick={() => { setEditing(t); setModalOpen(true); }}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
+                    title="Edit task"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    onClick={() => handleDelete(t.id)}
+                    className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 transition-colors"
+                    title="Delete task"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {modalOpen && (
+        <TaskFormModal
+          employees={employees}
+          projects={projects}
+          initial={editing}
+          onClose={() => setModalOpen(false)}
+          onSave={async (t) => {
+            await onSave(t);
+            setModalOpen(false);
+            showToast(editing ? "Task updated!" : "New task created & synced!");
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Admin: Projects                                                         */
+/* ---------------------------------------------------------------------- */
+
+function AdminProjects({ projects, tasks, onSave, onDelete }) {
+  const { showToast } = useToast();
+  const [editing, setEditing] = useState(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+
+  const startNew = () => { setEditing("new"); setName(""); setDescription(""); };
+  const startEdit = (p) => { setEditing(p.id); setName(p.name); setDescription(p.description); };
+
+  const save = async () => {
+    if (!name.trim()) return;
+    await onSave({ id: editing === "new" ? uid("proj") : editing, name, description });
+    setEditing(null);
+    showToast(editing === "new" ? "Project created!" : "Project updated!");
+  };
+
+  const handleDelete = async (id) => {
+    if (confirm("Delete this project?")) {
+      await onDelete(id);
+      showToast("Project deleted");
+    }
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Projects & Categories</h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+            Organize team tasks and reports under clear project initiatives.
+          </p>
+        </div>
+        <button onClick={startNew} className={btnPrimary}>
+          <Plus className="h-4 w-4" /> New Project
+        </button>
+      </div>
+
+      {editing && (
+        <Card className="p-5 sm:p-6 space-y-4 border-indigo-200 bg-indigo-50/20">
+          <h2 className="text-sm font-bold text-indigo-950 uppercase tracking-wider">
+            {editing === "new" ? "Add New Project" : "Edit Project"}
+          </h2>
+          <Field label="Project Name" required>
+            <input className={inputCls} placeholder="e.g. Mobile App 2.0" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          </Field>
+          <Field label="Description">
+            <textarea className={inputCls} rows={2} placeholder="Project objectives..." value={description} onChange={(e) => setDescription(e.target.value)} />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button>
+            <button onClick={save} disabled={!name.trim()} className={btnPrimary}>Save Project</button>
+          </div>
+        </Card>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        {projects.map((p) => {
+          const projectTasks = tasks.filter((t) => t.projectId === p.id);
+          const completedCount = projectTasks.filter((t) => t.status === "Completed").length;
+          const progress = projectTasks.length ? Math.round((completedCount / projectTasks.length) * 100) : 0;
+
+          return (
+            <Card key={p.id} className="p-5 flex flex-col justify-between">
+              <div>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 font-bold">
+                      <Layers className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">{p.name}</h3>
+                      <span className="text-xs text-slate-400 font-medium">{projectTasks.length} total tasks</span>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <button onClick={() => startEdit(p)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-indigo-600">
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button onClick={() => handleDelete(p.id)} className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+                {p.description && <p className="mt-2.5 text-xs text-slate-500 leading-relaxed">{p.description}</p>}
+              </div>
+
+              {/* Progress Bar */}
+              <div className="mt-4 pt-3 border-t border-slate-100">
+                <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
+                  <span className="text-slate-500">Progress</span>
+                  <span className="text-indigo-600 font-bold">{progress}% ({completedCount}/{projectTasks.length})</span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-indigo-600 transition-all duration-300" style={{ width: `${progress}%` }} />
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
+/* Admin: Report History (Filterable + CSV Export)                         */
 /* ---------------------------------------------------------------------- */
 
 function AdminReportHistory({ employees, reports, onExport }) {
@@ -966,51 +2262,98 @@ function AdminReportHistory({ employees, reports, onExport }) {
       if (!search.trim()) return true;
       const q = search.toLowerCase();
       return (
-        r.workPlanned.toLowerCase().includes(q) ||
-        r.pendingWork.toLowerCase().includes(q) ||
-        r.blockers.toLowerCase().includes(q) ||
-        r.tasks.some((t) => t.title.toLowerCase().includes(q))
+        (r.workPlanned || "").toLowerCase().includes(q) ||
+        (r.pendingWork || "").toLowerCase().includes(q) ||
+        (r.blockers || "").toLowerCase().includes(q) ||
+        (r.tasks || []).some((t) => t.title.toLowerCase().includes(q))
       );
     })
     .sort((a, b) => b.date.localeCompare(a.date));
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-slate-900">Report history</h1>
-        <button onClick={() => onExport(filtered)} className={btnSecondary}><Download className="h-4 w-4" /> Export CSV</button>
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">Company Report History</h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+            Search, inspect, and export all submitted daily work logs.
+          </p>
+        </div>
+        <button onClick={() => onExport(filtered)} className={btnPrimary}>
+          <Download className="h-4 w-4" /> Export Filtered CSV
+        </button>
       </div>
 
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
-        <select className={inputCls} value={empFilter} onChange={(e) => setEmpFilter(e.target.value)}>
-          <option value="all">All employees</option>
+      {/* Filter Toolbar */}
+      <Card className="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <select
+          className={`${inputCls} text-xs font-semibold`}
+          value={empFilter}
+          onChange={(e) => setEmpFilter(e.target.value)}
+        >
+          <option value="all">All Team Members</option>
           {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
-        <input type="date" className={inputCls} value={dateFilter} onChange={(e) => setDateFilter(e.target.value)} />
-        <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input className={`${inputCls} pl-9`} placeholder="Search reports…" value={search} onChange={(e) => setSearch(e.target.value)} />
+
+        <input
+          type="date"
+          className={`${inputCls} text-xs font-semibold`}
+          value={dateFilter}
+          onChange={(e) => setDateFilter(e.target.value)}
+        />
+
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-slate-400" />
+          <input
+            className={`${inputCls} pl-10 text-xs`}
+            placeholder="Search keywords..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
       </Card>
 
+      {/* Reports List */}
       {filtered.length === 0 ? (
-        <Card className="p-4"><EmptyState icon={Search} title="No reports match these filters" /></Card>
+        <Card className="p-6">
+          <EmptyState icon={Search} title="No reports found matching your criteria" body="Try resetting your employee, date, or search filter." />
+        </Card>
       ) : (
-        <div className="space-y-2">
-          {filtered.map((r) => (
-            <div key={r.id}>
-              <Card className="cursor-pointer p-4">
-                <div className="flex items-center justify-between" onClick={() => setOpenId(openId === r.id ? null : r.id)}>
-                  <div>
-                    <div className="font-medium text-slate-900">{empName(r.employeeId)}</div>
-                    <div className="text-xs text-slate-400">{fmtDate(r.date)} · {r.tasks.length} tasks · {r.workingHours}h</div>
+        <div className="space-y-3">
+          {filtered.map((r) => {
+            const isOpen = openId === r.id;
+            return (
+              <Card key={r.id} className="overflow-hidden">
+                <div
+                  onClick={() => setOpenId(isOpen ? null : r.id)}
+                  className="flex items-center justify-between p-4 sm:p-5 cursor-pointer hover:bg-slate-50/80 transition-colors"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 border border-indigo-100 text-indigo-600 font-bold">
+                      <CalendarDays className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-slate-900">{empName(r.employeeId)}</div>
+                      <div className="text-xs text-slate-500 font-medium">
+                        {fmtDate(r.date)} · {r.tasks?.length || 0} tasks · {r.workingHours}h spent
+                      </div>
+                    </div>
                   </div>
-                  <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform ${openId === r.id ? "rotate-180" : ""}`} />
+
+                  <div className="flex items-center gap-3">
+                    <StatusPill status="Submitted" />
+                    <ChevronDown className={`h-4 w-4 text-slate-400 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+                  </div>
                 </div>
+
+                {isOpen && (
+                  <div className="border-t border-slate-100 p-4 sm:p-5">
+                    <ReportDetailCard report={r} employeeName={empName(r.employeeId)} />
+                  </div>
+                )}
               </Card>
-              {openId === r.id && <div className="mt-2"><ReportDetail report={r} employeeName={empName(r.employeeId)} /></div>}
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -1018,7 +2361,7 @@ function AdminReportHistory({ employees, reports, onExport }) {
 }
 
 /* ---------------------------------------------------------------------- */
-/* Admin: Weekly report                                                    */
+/* Admin: Weekly Report                                                    */
 /* ---------------------------------------------------------------------- */
 
 function startOfWeek(d) {
@@ -1050,52 +2393,101 @@ function AdminWeeklyReport({ employees, reports }) {
     return { emp, submitted: weekReports.length, missing: 7 - weekReports.length, completed, pending, blocked, hours, majorCompleted, majorPending, majorBlockers };
   });
 
-  const teamTotals = rows.reduce((acc, r) => ({
-    completed: acc.completed + r.completed, pending: acc.pending + r.pending, blocked: acc.blocked + r.blocked, hours: acc.hours + r.hours,
-  }), { completed: 0, pending: 0, blocked: 0, hours: 0 });
+  const teamTotals = rows.reduce(
+    (acc, r) => ({
+      completed: acc.completed + r.completed,
+      pending: acc.pending + r.pending,
+      blocked: acc.blocked + r.blocked,
+      hours: acc.hours + r.hours,
+    }),
+    { completed: 0, pending: 0, blocked: 0, hours: 0 }
+  );
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-semibold text-slate-900">Weekly management report</h1>
-        <p className="mt-0.5 text-sm text-slate-500">{fmtDate(weekDates[0])} – {fmtDate(weekDates[6])}</p>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">Weekly Management Summary</h1>
+        <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+          {fmtDate(weekDates[0])} — {fmtDate(weekDates[6])} · Weekly Rollup
+        </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Team tasks completed" value={teamTotals.completed} tone="emerald" />
-        <StatCard label="Team tasks pending" value={teamTotals.pending} tone="amber" />
-        <StatCard label="Team blocked tasks" value={teamTotals.blocked} tone={teamTotals.blocked ? "rose" : "slate"} />
-        <StatCard label="Team hours this week" value={teamTotals.hours} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+        <StatCard label="Team Tasks Done" value={teamTotals.completed} tone="emerald" icon={CheckCircle2} />
+        <StatCard label="Team Tasks Pending" value={teamTotals.pending} tone="amber" icon={Clock} />
+        <StatCard label="Team Blockers" value={teamTotals.blocked} tone={teamTotals.blocked ? "rose" : "slate"} icon={AlertTriangle} />
+        <StatCard label="Total Hours This Week" value={`${teamTotals.hours}h`} tone="indigo" icon={Activity} />
       </div>
 
-      <div className="space-y-3">
+      <div className="space-y-4">
         {rows.map((r) => (
-          <Card key={r.emp.id} className="p-4">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div className="font-medium text-slate-900">{r.emp.name}</div>
-                <div className="text-xs text-slate-400">{r.emp.role}</div>
+          <Card key={r.emp.id} className="p-5 sm:p-6 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-3">
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white bg-gradient-to-tr ${r.emp.avatarColor || "from-indigo-500 to-violet-500"}`}>
+                  {r.emp.name.slice(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">{r.emp.name}</h3>
+                  <p className="text-xs text-slate-400 font-medium">{r.emp.role}</p>
+                </div>
               </div>
-              <div className="text-xs text-slate-400">{r.submitted}/7 reports submitted · {r.missing} missing</div>
+              <div className="text-xs font-semibold text-slate-600 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
+                {r.submitted}/7 reports submitted · {r.hours}h logged
+              </div>
             </div>
-            <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-              <StatCard label="Completed" value={r.completed} tone="emerald" />
-              <StatCard label="Pending" value={r.pending} tone="amber" />
-              <StatCard label="Blocked" value={r.blocked} tone={r.blocked ? "rose" : "slate"} />
-              <StatCard label="Hours" value={r.hours} />
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="rounded-xl bg-slate-50 p-3 text-center border border-slate-100">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Completed</span>
+                <span className="text-lg font-bold text-emerald-600">{r.completed}</span>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3 text-center border border-slate-100">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Pending</span>
+                <span className="text-lg font-bold text-amber-600">{r.pending}</span>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3 text-center border border-slate-100">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Blocked</span>
+                <span className="text-lg font-bold text-rose-600">{r.blocked}</span>
+              </div>
+              <div className="rounded-xl bg-slate-50 p-3 text-center border border-slate-100">
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Hours</span>
+                <span className="text-lg font-bold text-slate-900">{r.hours}h</span>
+              </div>
             </div>
-            <div className="grid gap-3 text-sm sm:grid-cols-3">
-              <div>
-                <div className="mb-1 text-xs font-medium text-slate-500">Major work completed</div>
-                {r.majorCompleted.length ? <ul className="list-inside list-disc text-slate-700">{r.majorCompleted.map((t, i) => <li key={i}>{t}</li>)}</ul> : <span className="text-xs text-slate-300">None logged</span>}
+
+            <div className="grid gap-3 text-xs sm:grid-cols-3">
+              <div className="rounded-xl bg-slate-50/60 p-3 border border-slate-100">
+                <span className="font-bold text-slate-700 block mb-1.5">Major Work Completed</span>
+                {r.majorCompleted.length ? (
+                  <ul className="space-y-1 list-disc list-inside text-slate-600">
+                    {r.majorCompleted.map((t, i) => <li key={i}>{t}</li>)}
+                  </ul>
+                ) : (
+                  <span className="text-slate-400">None logged this week</span>
+                )}
               </div>
-              <div>
-                <div className="mb-1 text-xs font-medium text-slate-500">Major pending work</div>
-                {r.majorPending.length ? <ul className="list-inside list-disc text-slate-700">{r.majorPending.map((t, i) => <li key={i}>{t}</li>)}</ul> : <span className="text-xs text-slate-300">None logged</span>}
+
+              <div className="rounded-xl bg-slate-50/60 p-3 border border-slate-100">
+                <span className="font-bold text-slate-700 block mb-1.5">Major Pending Work</span>
+                {r.majorPending.length ? (
+                  <ul className="space-y-1 list-disc list-inside text-slate-600">
+                    {r.majorPending.map((t, i) => <li key={i}>{t}</li>)}
+                  </ul>
+                ) : (
+                  <span className="text-slate-400">None logged</span>
+                )}
               </div>
-              <div>
-                <div className="mb-1 text-xs font-medium text-slate-500">Major blockers</div>
-                {r.majorBlockers.length ? <ul className="list-inside list-disc text-slate-700">{r.majorBlockers.map((t, i) => <li key={i}>{t}</li>)}</ul> : <span className="text-xs text-slate-300">None logged</span>}
+
+              <div className="rounded-xl bg-slate-50/60 p-3 border border-slate-100">
+                <span className="font-bold text-slate-700 block mb-1.5">Reported Blockers</span>
+                {r.majorBlockers.length ? (
+                  <ul className="space-y-1 list-disc list-inside text-rose-600 font-medium">
+                    {r.majorBlockers.map((t, i) => <li key={i}>{t}</li>)}
+                  </ul>
+                ) : (
+                  <span className="text-emerald-600 font-medium">No blockers</span>
+                )}
               </div>
             </div>
           </Card>
@@ -1106,236 +2498,75 @@ function AdminWeeklyReport({ employees, reports }) {
 }
 
 /* ---------------------------------------------------------------------- */
-/* Admin: Task management                                                  */
-/* ---------------------------------------------------------------------- */
-
-function TaskFormModal({ employees, projects, initial, onSave, onClose }) {
-  const [title, setTitle] = useState(initial?.title || "");
-  const [description, setDescription] = useState(initial?.description || "");
-  const [assignedTo, setAssignedTo] = useState(initial?.assignedTo || employees[0]?.id || "");
-  const [priority, setPriority] = useState(initial?.priority || "Medium");
-  const [dueDate, setDueDate] = useState(initial?.dueDate || "");
-  const [status, setStatus] = useState(initial?.status || "Todo");
-  const [projectId, setProjectId] = useState(initial?.projectId || "");
-
-  const save = () => {
-    if (!title.trim()) return;
-    onSave({
-      id: initial?.id || uid("task"),
-      title, description, assignedTo, priority, dueDate, status, projectId,
-      createdAt: initial?.createdAt || new Date().toISOString(),
-    });
-  };
-
-  return (
-    <div className="fixed inset-0 z-30 flex items-end justify-center bg-slate-900/40 p-0 sm:items-center sm:p-4">
-      <Card className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-b-none sm:rounded-xl">
-        <div className="flex items-center justify-between border-b border-slate-100 p-4">
-          <h2 className="text-sm font-semibold text-slate-900">{initial ? "Edit task" : "New task"}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600"><X className="h-5 w-5" /></button>
-        </div>
-        <div className="space-y-3 p-4">
-          <Field label="Task title" required><input className={inputCls} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
-          <Field label="Description"><textarea className={inputCls} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Assign to">
-              <select className={inputCls} value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}>
-                {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
-              </select>
-            </Field>
-            <Field label="Priority">
-              <select className={inputCls} value={priority} onChange={(e) => setPriority(e.target.value)}>
-                {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
-              </select>
-            </Field>
-            <Field label="Due date"><input type="date" className={inputCls} value={dueDate} onChange={(e) => setDueDate(e.target.value)} /></Field>
-            <Field label="Status">
-              <select className={inputCls} value={status} onChange={(e) => setStatus(e.target.value)}>
-                {ASSIGNED_TASK_STATUSES.map((s) => <option key={s}>{s}</option>)}
-              </select>
-            </Field>
-          </div>
-          <Field label="Project / category">
-            <select className={inputCls} value={projectId} onChange={(e) => setProjectId(e.target.value)}>
-              <option value="">No project</option>
-              {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          </Field>
-        </div>
-        <div className="flex justify-end gap-2 border-t border-slate-100 p-4">
-          <button onClick={onClose} className={btnSecondary}>Cancel</button>
-          <button onClick={save} className={btnPrimary}>{initial ? "Save changes" : "Create task"}</button>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
-function AdminTasks({ employees, tasks, projects, onSave, onDelete }) {
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [statusFilter, setStatusFilter] = useState("all");
-  const empName = (id) => employees.find((e) => e.id === id)?.name || "—";
-  const projectName = (id) => projects.find((p) => p.id === id)?.name || "—";
-
-  const filtered = statusFilter === "all" ? tasks : tasks.filter((t) => t.status === statusFilter);
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-slate-900">Task management</h1>
-        <button onClick={() => { setEditing(null); setModalOpen(true); }} className={btnPrimary}><Plus className="h-4 w-4" /> New task</button>
-      </div>
-
-      <div className="flex flex-wrap gap-2">
-        {["all", ...ASSIGNED_TASK_STATUSES].map((s) => (
-          <button key={s} onClick={() => setStatusFilter(s)} className={`rounded-full border px-3 py-1 text-xs font-medium ${statusFilter === s ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-200 bg-white text-slate-500"}`}>
-            {s === "all" ? "All" : s}
-          </button>
-        ))}
-      </div>
-
-      {filtered.length === 0 ? (
-        <Card className="p-4"><EmptyState icon={FolderKanban} title="No tasks" body="Create a task and assign it to an employee." /></Card>
-      ) : (
-        <div className="space-y-2">
-          {filtered.map((t) => (
-            <Card key={t.id} className="p-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="font-medium text-slate-900">{t.title}</div>
-                  {t.description && <div className="mt-0.5 text-sm text-slate-500">{t.description}</div>}
-                  <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                    <span>{empName(t.assignedTo)}</span>·<PriorityTag priority={t.priority} />
-                    {t.projectId && <span>{projectName(t.projectId)}</span>}
-                    {t.dueDate && <span>Due {fmtDate(t.dueDate)}</span>}
-                  </div>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <StatusPill status={t.status} />
-                  <button onClick={() => { setEditing(t); setModalOpen(true); }} className="text-slate-300 hover:text-indigo-600"><Pencil className="h-4 w-4" /></button>
-                  <button onClick={() => onDelete(t.id)} className="text-slate-300 hover:text-rose-500"><Trash2 className="h-4 w-4" /></button>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {modalOpen && (
-        <TaskFormModal
-          employees={employees}
-          projects={projects}
-          initial={editing}
-          onClose={() => setModalOpen(false)}
-          onSave={(t) => { onSave(t); setModalOpen(false); }}
-        />
-      )}
-    </div>
-  );
-}
-
-/* ---------------------------------------------------------------------- */
-/* Admin: Projects                                                         */
-/* ---------------------------------------------------------------------- */
-
-function AdminProjects({ projects, tasks, onSave, onDelete }) {
-  const [editing, setEditing] = useState(null);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-
-  const startNew = () => { setEditing("new"); setName(""); setDescription(""); };
-  const startEdit = (p) => { setEditing(p.id); setName(p.name); setDescription(p.description); };
-  const save = () => {
-    if (!name.trim()) return;
-    onSave({ id: editing === "new" ? uid("proj") : editing, name, description });
-    setEditing(null);
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-slate-900">Projects</h1>
-        <button onClick={startNew} className={btnPrimary}><Plus className="h-4 w-4" /> New project</button>
-      </div>
-
-      {editing && (
-        <Card className="space-y-3 p-4">
-          <Field label="Project name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <Field label="Description"><textarea className={inputCls} rows={2} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
-          <div className="flex justify-end gap-2">
-            <button onClick={() => setEditing(null)} className={btnSecondary}>Cancel</button>
-            <button onClick={save} className={btnPrimary}>Save</button>
-          </div>
-        </Card>
-      )}
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        {projects.map((p) => {
-          const count = tasks.filter((t) => t.projectId === p.id).length;
-          return (
-            <Card key={p.id} className="p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <div className="font-medium text-slate-900">{p.name}</div>
-                  <div className="mt-0.5 text-sm text-slate-500">{p.description}</div>
-                  <div className="mt-2 text-xs text-slate-400">{count} task{count !== 1 ? "s" : ""}</div>
-                </div>
-                <div className="flex shrink-0 gap-2">
-                  <button onClick={() => startEdit(p)} className="text-slate-300 hover:text-indigo-600"><Pencil className="h-4 w-4" /></button>
-                  <button onClick={() => onDelete(p.id)} className="text-slate-300 hover:text-rose-500"><Trash2 className="h-4 w-4" /></button>
-                </div>
-              </div>
-            </Card>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-/* ---------------------------------------------------------------------- */
 /* Admin: Settings                                                         */
 /* ---------------------------------------------------------------------- */
 
 function AdminSettings({ settings, onSave }) {
-  const [deadline, setDeadline] = useState(settings.reportDeadline);
-  const [message, setMessage] = useState(settings.reminderMessage);
-  const [saved, setSaved] = useState(false);
+  const { showToast } = useToast();
+  const [deadline, setDeadline] = useState(settings.reportDeadline || "18:30");
+  const [message, setMessage] = useState(settings.reminderMessage || "");
+  const [saving, setSaving] = useState(false);
 
   const save = async () => {
+    setSaving(true);
     await onSave({ reportDeadline: deadline, reminderMessage: message });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    setSaving(false);
+    showToast("Settings updated & saved to cloud!");
   };
 
   return (
-    <div className="max-w-lg space-y-4">
-      <h1 className="text-xl font-semibold text-slate-900">Settings</h1>
-      <Card className="space-y-4 p-4">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><Bell className="h-4 w-4" /> Daily report reminders</div>
-        <Field label="Report deadline" hint="Employees are expected to submit by this time each day.">
-          <input type="time" className={inputCls} value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-        </Field>
-        <Field label="Reminder message">
-          <textarea className={inputCls} rows={2} value={message} onChange={(e) => setMessage(e.target.value)} />
-        </Field>
-        <p className="text-xs text-slate-400">
-          This configures the reminder text and deadline used across the system. Sending automated notifications requires connecting a messaging
-          service (e.g. email or Slack) — the deadline and message are stored here ready to plug into one.
+    <div className="max-w-2xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">System Settings</h1>
+        <p className="mt-0.5 text-xs sm:text-sm text-slate-500 font-medium">
+          Configure submission deadlines, automated reminder texts, and database status.
         </p>
-        <div className="flex items-center gap-3">
-          <button onClick={save} className={btnPrimary}>Save settings</button>
-          {saved && <span className="text-xs font-medium text-emerald-600">Saved ✓</span>}
+      </div>
+
+      <Card className="p-5 sm:p-6 space-y-5">
+        <div className="flex items-center gap-2.5 text-sm font-bold text-slate-900 uppercase tracking-wider">
+          <Bell className="h-4 w-4 text-indigo-600" />
+          <span>Daily Report Deadlines & Reminders</span>
+        </div>
+
+        <Field label="Daily Submission Deadline" hint="The cut-off time for daily reporting (e.g. 18:30 = 6:30 PM).">
+          <input
+            type="time"
+            className={inputCls}
+            value={deadline}
+            onChange={(e) => setDeadline(e.target.value)}
+          />
+        </Field>
+
+        <Field label="Default Reminder Message" hint="Used in automated alerts or WhatsApp/Slack notifications.">
+          <textarea
+            className={inputCls}
+            rows={3}
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+          />
+        </Field>
+
+        <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button
+            onClick={save}
+            disabled={saving}
+            className={btnPrimary}
+          >
+            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+            Save Settings
+          </button>
         </div>
       </Card>
-      <Card className="space-y-2 p-4">
-        <div className="flex items-center gap-2 text-sm font-semibold text-slate-900"><ShieldCheck className="h-4 w-4" /> About this system</div>
-        <p className="text-xs leading-relaxed text-slate-500">
-          Employee and admin access is separated at the application level: employees only ever query their own reports and tasks in this UI, and
-          admin views are only reachable after an admin sign-in. Because this runs as a client-side app without a dedicated server, that
-          separation is enforced in the app's logic rather than by a database-level permission system — treat PINs as a light access gate, not a
-          security guarantee, and avoid storing sensitive personal data in reports.
+
+      <Card className="p-5 sm:p-6 space-y-3 bg-slate-900 text-white border-0">
+        <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+          <ShieldCheck className="h-5 w-5 text-emerald-400" />
+          <span>Firebase Cloud Database Active</span>
+        </div>
+        <p className="text-xs text-slate-300 leading-relaxed">
+          Your system is backed by Google Firebase Cloud Firestore (`dailytaskmanagment-7ef10`).
+          All daily reports, assigned tasks, project records, and settings sync instantly across all devices.
         </p>
       </Card>
     </div>
@@ -1343,17 +2574,19 @@ function AdminSettings({ settings, onSave }) {
 }
 
 /* ---------------------------------------------------------------------- */
-/* CSV export                                                              */
+/* CSV export helper                                                       */
 /* ---------------------------------------------------------------------- */
 
 function exportReportsCSV(reports, employees) {
   const empName = (id) => employees.find((e) => e.id === id)?.name || id;
   const header = ["Date", "Employee", "Hours", "Tasks Completed", "Tasks Pending", "Blocked", "Pending Work", "Blockers", "Waiting For", "Tomorrow Plan"];
   const rows = reports.map((r) => [
-    r.date, empName(r.employeeId), r.workingHours,
-    r.tasks.filter((t) => t.status === "Completed").length,
-    r.tasks.filter((t) => t.status !== "Completed" && t.status !== "Blocked").length,
-    r.tasks.filter((t) => t.status === "Blocked").length,
+    r.date,
+    empName(r.employeeId),
+    r.workingHours,
+    (r.tasks || []).filter((t) => t.status === "Completed").length,
+    (r.tasks || []).filter((t) => t.status !== "Completed" && t.status !== "Blocked").length,
+    (r.tasks || []).filter((t) => t.status === "Blocked").length,
     (r.pendingWork || "").replace(/\n/g, " "),
     (r.blockers || "").replace(/\n/g, " "),
     r.waitingFor?.type || "",
@@ -1364,13 +2597,13 @@ function exportReportsCSV(reports, employees) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `daily-reports-${todayISO()}.csv`;
+  a.download = `company-daily-reports-${todayISO()}.csv`;
   a.click();
   URL.revokeObjectURL(url);
 }
 
 /* ---------------------------------------------------------------------- */
-/* Root App                                                                 */
+/* Root App Component                                                      */
 /* ---------------------------------------------------------------------- */
 
 export default function App() {
@@ -1379,7 +2612,10 @@ export default function App() {
   const [reports, setReports] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState(SEED_PROJECTS);
-  const [settings, setSettings] = useState({ reportDeadline: "18:30", reminderMessage: "Your daily work report has not been submitted. Please submit it before the reporting deadline." });
+  const [settings, setSettings] = useState({
+    reportDeadline: "18:30",
+    reminderMessage: "Your daily work report has not been submitted. Please submit it before the reporting deadline."
+  });
 
   const [session, setSession] = useState(null);
   const [view, setView] = useState("dashboard");
@@ -1400,35 +2636,49 @@ export default function App() {
       if (set) setSettings(set);
 
       if (rep === null) {
-        // seed a couple of demo reports so admin views aren't empty on first run
-        const y = new Date(); y.setDate(y.getDate() - 1);
+        const y = new Date();
+        y.setDate(y.getDate() - 1);
         const yISO = y.toISOString().slice(0, 10);
         const demoReports = [
           {
-            id: uid("rep"), employeeId: "deepesh", date: yISO, workingHours: 7.5,
-            workPlanned: "(Demo data) Fix crawl errors and update meta descriptions on 10 product pages.",
+            id: uid("rep"),
+            employeeId: "deepesh",
+            date: yISO,
+            workingHours: 7.5,
+            workPlanned: "Fix crawl errors and update meta descriptions on 10 product pages.",
             tasks: [
               { id: uid("t"), title: "Fixed 8 crawl errors from Search Console", description: "", status: "Completed", priority: "High", timeSpent: 3, category: "Technical SEO" },
               { id: uid("t"), title: "Meta description updates", description: "", status: "In Progress", priority: "Medium", timeSpent: 2, category: "On-page SEO" },
             ],
-            linkedTaskIds: [], pendingWork: "2 pages still need meta updates.", blockers: "",
+            linkedTaskIds: [],
+            pendingWork: "2 pages still need meta updates.",
+            blockers: "",
             waitingFor: { type: "Nothing — not blocked", customText: "" },
             tomorrowPlan: "Finish remaining meta descriptions, start keyword mapping.",
-            notes: "This is sample/demo data.", attachmentNote: "",
-            submittedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+            notes: "",
+            attachmentNote: "",
+            submittedAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
           },
           {
-            id: uid("rep"), employeeId: "manish", date: yISO, workingHours: 8,
-            workPlanned: "(Demo data) Integrate payments API and fix Android build.",
+            id: uid("rep"),
+            employeeId: "manish",
+            date: yISO,
+            workingHours: 8,
+            workPlanned: "Integrate payments API and fix Android build.",
             tasks: [
               { id: uid("t"), title: "Integrated payments API", description: "", status: "Completed", priority: "High", timeSpent: 4, category: "API Integration" },
               { id: uid("t"), title: "Android release build failing", description: "", status: "Blocked", priority: "High", timeSpent: 2, category: "App Build" },
             ],
-            linkedTaskIds: [], pendingWork: "Android build issue.", blockers: "Waiting on updated signing key from client.",
+            linkedTaskIds: [],
+            pendingWork: "Android build issue.",
+            blockers: "Waiting on updated signing key from client.",
             waitingFor: { type: "Client", customText: "" },
             tomorrowPlan: "Chase client for signing key, continue UI polish.",
-            notes: "This is sample/demo data.", attachmentNote: "",
-            submittedAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+            notes: "",
+            attachmentNote: "",
+            submittedAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
           },
         ];
         setReports(demoReports);
@@ -1439,9 +2689,9 @@ export default function App() {
 
       if (tsk === null) {
         const demoTasks = [
-          { id: uid("task"), title: "Improve Core Web Vitals on homepage", description: "Sample task — target LCP under 2.5s.", assignedTo: "deepesh", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-webmaint", createdAt: new Date().toISOString() },
-          { id: uid("task"), title: "Fix push notification bug on Android", description: "Sample task.", assignedTo: "manish", priority: "High", dueDate: todayISO(), status: "Todo", projectId: "proj-mobile", createdAt: new Date().toISOString() },
-          { id: uid("task"), title: "Keyword research for new blog category", description: "Sample task.", assignedTo: "tushar", priority: "Medium", dueDate: "", status: "Todo", projectId: "proj-seo", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Improve Core Web Vitals on homepage", description: "Target LCP under 2.5s.", assignedTo: "deepesh", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-webmaint", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Fix push notification bug on Android", description: "Firebase messaging token refresh issue.", assignedTo: "manish", priority: "High", dueDate: todayISO(), status: "Todo", projectId: "proj-mobile", createdAt: new Date().toISOString() },
+          { id: uid("task"), title: "Keyword research for new blog category", description: "Identify 30 high-intent keywords.", assignedTo: "tushar", priority: "Medium", dueDate: "", status: "Todo", projectId: "proj-seo", createdAt: new Date().toISOString() },
         ];
         setTasks(demoTasks);
         await storageSet("tasks", demoTasks);
@@ -1449,11 +2699,16 @@ export default function App() {
         setTasks(tsk);
       }
 
-      if (!set) await storageSet("settings", { reportDeadline: "18:30", reminderMessage: "Your daily work report has not been submitted. Please submit it before the reporting deadline." });
+      if (!set) {
+        await storageSet("settings", {
+          reportDeadline: "18:30",
+          reminderMessage: "Your daily work report has not been submitted. Please submit it before the reporting deadline."
+        });
+      }
 
       setLoading(false);
 
-      // Setup live Firestore listeners
+      // Real-time Firestore Subscriptions
       unsubs = [
         firestoreSubscribe("daily_reports", (val) => { if (Array.isArray(val)) setReports(val); }),
         firestoreSubscribe("tasks", (val) => { if (Array.isArray(val)) setTasks(val); }),
@@ -1515,8 +2770,11 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
+      <div className="flex min-h-screen flex-col items-center justify-center bg-slate-950 text-white gap-3">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-600 shadow-xl shadow-indigo-500/25">
+          <ClipboardList className="h-6 w-6 text-white animate-pulse" />
+        </div>
+        <div className="text-sm font-semibold text-slate-300">Loading Work Console...</div>
       </div>
     );
   }
@@ -1525,7 +2783,11 @@ export default function App() {
     return <LoginScreen employees={employees} onLogin={setSession} />;
   }
 
-  const handleLogout = () => { setSession(null); setView(session.role === "admin" ? "admin-dashboard" : "dashboard"); setOpenEmployeeId(null); };
+  const handleLogout = () => {
+    setSession(null);
+    setView(session.role === "admin" ? "admin-dashboard" : "dashboard");
+    setOpenEmployeeId(null);
+  };
 
   let content;
   if (session.role === "employee") {
@@ -1545,8 +2807,17 @@ export default function App() {
   }
 
   return (
-    <Shell session={session} currentEmployee={currentEmployee} view={view} setView={(v) => { setView(v); if (v !== "admin-employee-detail") setOpenEmployeeId(null); }} onLogout={handleLogout} missingCount={missingCount}>
-      {content}
-    </Shell>
+    <ToastProvider>
+      <Shell
+        session={session}
+        currentEmployee={currentEmployee}
+        view={view}
+        setView={(v) => { setView(v); if (v !== "admin-employee-detail") setOpenEmployeeId(null); }}
+        onLogout={handleLogout}
+        missingCount={missingCount}
+      >
+        {content}
+      </Shell>
+    </ToastProvider>
   );
 }
