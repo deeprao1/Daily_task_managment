@@ -144,6 +144,24 @@ const SEED_EMPLOYEES = [
       "Reporting"
     ]
   },
+  {
+    id: "shivam",
+    name: "Shivam",
+    role: "Team Leader React",
+    pin: "5555",
+    avatarColor: "from-emerald-500 to-teal-600",
+    categories: [
+      "Team Leadership",
+      "Architecture & Code Review",
+      "React.js",
+      "React Native",
+      "API Integration",
+      "Sprint Planning",
+      "Bug Fix",
+      "App Build & Release",
+      "Performance Optimization"
+    ]
+  },
 ];
 
 const ADMIN_PIN = "9999";
@@ -2781,13 +2799,40 @@ export default function App() {
   useEffect(() => {
     let unsubs = [];
     (async () => {
-      const [emp, rep, tsk, proj, set] = await Promise.all([
+      let [emp, rep, tsk, proj, set] = await Promise.all([
         storageGet("employees", SEED_EMPLOYEES),
         storageGet("daily_reports", null),
         storageGet("tasks", null),
         storageGet("projects", SEED_PROJECTS),
         storageGet("settings", null),
       ]);
+
+      // Ensure all seed employees (e.g. Shivam) exist in state & database
+      if (Array.isArray(emp)) {
+        let updated = false;
+        const empMap = new Map(emp.map((e) => [e.id, e]));
+        SEED_EMPLOYEES.forEach((se) => {
+          if (!empMap.has(se.id)) {
+            emp.push(se);
+            updated = true;
+          } else {
+            // Update role/categories if seed was modified
+            const existing = empMap.get(se.id);
+            if (existing.role !== se.role) {
+              existing.role = se.role;
+              existing.categories = se.categories;
+              updated = true;
+            }
+          }
+        });
+        if (updated) {
+          await storageSet("employees", emp);
+        }
+      } else {
+        emp = SEED_EMPLOYEES;
+        await storageSet("employees", emp);
+      }
+
       setEmployees(emp);
       setProjects(proj);
       if (set) setSettings(set);
@@ -2813,6 +2858,26 @@ export default function App() {
             waitingFor: { type: "Nothing — not blocked", customText: "" },
             tomorrowPlan: "Finish remaining meta descriptions, start keyword mapping.",
             notes: "",
+            attachmentNote: "",
+            submittedAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+          },
+          {
+            id: uid("rep"),
+            employeeId: "shivam",
+            date: yISO,
+            workingHours: 8.5,
+            workPlanned: "Sprint planning and React Native architecture code review.",
+            tasks: [
+              { id: uid("t"), title: "Sprint architecture and code review for mobile app", description: "Reviewed PRs from Manish & Aryan.", status: "Completed", priority: "High", timeSpent: 4.5, category: "Architecture & Code Review" },
+              { id: uid("t"), title: "Optimized React state management & bundle size", description: "Reduced initial load time by 30%.", status: "Completed", priority: "High", timeSpent: 4, category: "Performance Optimization" },
+            ],
+            linkedTaskIds: [],
+            pendingWork: "Next sprint milestone ticket grooming.",
+            blockers: "",
+            waitingFor: { type: "Nothing — not blocked", customText: "" },
+            tomorrowPlan: "Conduct team standup, assist Aryan with payment module integration.",
+            notes: "Team sprint on track.",
             attachmentNote: "",
             submittedAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
@@ -2846,6 +2911,7 @@ export default function App() {
 
       if (tsk === null) {
         const demoTasks = [
+          { id: uid("task"), title: "React Native architecture & release review", description: "Review app release pipeline and sprint deliverables.", assignedTo: "shivam", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-mobile", createdAt: new Date().toISOString() },
           { id: uid("task"), title: "Improve Core Web Vitals on homepage", description: "Target LCP under 2.5s.", assignedTo: "deepesh", priority: "High", dueDate: todayISO(), status: "In Progress", projectId: "proj-webmaint", createdAt: new Date().toISOString() },
           { id: uid("task"), title: "Fix push notification bug on Android", description: "Firebase messaging token refresh issue.", assignedTo: "manish", priority: "High", dueDate: todayISO(), status: "Todo", projectId: "proj-mobile", createdAt: new Date().toISOString() },
           { id: uid("task"), title: "Keyword research for new blog category", description: "Identify 30 high-intent keywords.", assignedTo: "tushar", priority: "Medium", dueDate: "", status: "Todo", projectId: "proj-seo", createdAt: new Date().toISOString() },
