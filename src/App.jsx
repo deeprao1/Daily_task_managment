@@ -323,20 +323,20 @@ function StatCard({ label, value, sub, tone = "slate", icon: Icon }) {
   const selectedTone = toneMap[tone] || toneMap.slate;
 
   return (
-    <Card className="p-4 sm:p-5 flex flex-col justify-between">
-      <div className="flex items-start justify-between">
-        <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">{label}</span>
+    <Card className="p-3.5 sm:p-5 flex flex-col justify-between">
+      <div className="flex items-start justify-between gap-1.5">
+        <span className="text-[11px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider line-clamp-1">{label}</span>
         {Icon && (
-          <div className={`flex h-8 w-8 items-center justify-center rounded-xl ${selectedTone.iconBg}`}>
-            <Icon className="h-4 w-4" />
+          <div className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl ${selectedTone.iconBg}`}>
+            <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
           </div>
         )}
       </div>
-      <div className="mt-2.5">
-        <div className={`text-2xl sm:text-3xl font-bold tracking-tight tabular-nums ${selectedTone.text}`}>
+      <div className="mt-2">
+        <div className={`text-xl sm:text-2xl md:text-3xl font-bold tracking-tight tabular-nums ${selectedTone.text}`}>
           {value}
         </div>
-        {sub && <div className="mt-1 text-xs text-slate-400 font-medium">{sub}</div>}
+        {sub && <div className="mt-1 text-[11px] sm:text-xs text-slate-400 font-medium line-clamp-1">{sub}</div>}
       </div>
     </Card>
   );
@@ -758,41 +758,41 @@ function Shell({ session, currentEmployee, view, setView, onLogout, missingCount
         )}
 
         {/* Main Content Area */}
-        <div className="flex w-full flex-col md:ml-64">
+        <div className="flex w-full min-w-0 max-w-full flex-col md:ml-64 overflow-x-hidden">
           {/* Top Bar for Desktop & Mobile */}
-          <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 sm:px-8 backdrop-blur-md">
-            <div className="flex items-center gap-3">
+          <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-3 sm:px-6 md:px-8 backdrop-blur-md">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
               <button
                 onClick={() => setMobileNavOpen(true)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-subtle hover:bg-slate-50 md:hidden"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-subtle hover:bg-slate-50 md:hidden"
                 aria-label="Open Navigation"
               >
                 <Menu className="h-4 w-4" />
               </button>
-              <div>
-                <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
+              <div className="min-w-0">
+                <span className="text-[11px] sm:text-xs font-bold text-slate-400 uppercase tracking-wider block truncate">
                   {session.role === "admin" ? "Admin Portal" : "Daily Work Console"}
                 </span>
-                <span className="text-sm font-bold text-slate-800 hidden sm:inline">
+                <span className="text-xs sm:text-sm font-bold text-slate-800 truncate block sm:inline">
                   {fmtDate(todayISO())}
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
               {session.role === "employee" && (
                 <button
                   onClick={() => setView("report")}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200/80 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-all"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200/80 px-2.5 sm:px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-all"
                 >
                   <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Submit Report</span><span className="sm:hidden">Report</span>
                 </button>
               )}
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 border border-slate-200 px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold text-slate-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shrink-0"></span>
                   <span className="hidden sm:inline">{session.role === "admin" ? "Admin Mode" : session.employeeId}</span>
-                  <span className="sm:hidden">{session.role === "admin" ? "Admin" : session.employeeId}</span>
+                  <span className="sm:hidden uppercase">{session.role === "admin" ? "Admin" : session.employeeId.slice(0, 4)}</span>
                 </span>
                 <button
                   onClick={onLogout}
@@ -805,33 +805,33 @@ function Shell({ session, currentEmployee, view, setView, onLogout, missingCount
             </div>
           </header>
 
-          <main className="flex-1 pb-24 md:pb-12">
-            <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8">{children}</div>
+          <main className="flex-1 min-w-0 max-w-full pb-32 md:pb-12">
+            <div className="mx-auto max-w-6xl px-3 sm:px-6 md:px-8 py-4 sm:py-6">{children}</div>
           </main>
 
           {/* Mobile Bottom Navigation Bar */}
-          <nav className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-slate-200 bg-white/95 px-2 py-2 backdrop-blur-md md:hidden">
+          <nav className="fixed inset-x-0 bottom-0 z-40 flex justify-around border-t border-slate-200/90 bg-white/95 px-1 py-1.5 backdrop-blur-md md:hidden shadow-lg">
             {nav.slice(0, 4).map((n) => {
               const active = view === n.id;
               return (
                 <button
                   key={n.id}
                   onClick={() => setView(n.id)}
-                  className={`flex flex-col items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                  className={`flex flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-[10px] font-semibold transition-all ${
                     active ? "text-indigo-600 font-bold" : "text-slate-400 hover:text-slate-600"
                   }`}
                 >
-                  <n.icon className={`h-5 w-5 ${active ? "text-indigo-600" : "text-slate-400"}`} />
-                  <span className="truncate max-w-[64px]">{n.label.split(" ")[0]}</span>
+                  <n.icon className={`h-4 w-4 sm:h-5 sm:w-5 ${active ? "text-indigo-600" : "text-slate-400"}`} />
+                  <span className="truncate max-w-[56px] leading-tight">{n.label.split(" ")[0]}</span>
                 </button>
               );
             })}
             <button
               onClick={() => setMobileNavOpen(true)}
-              className="flex flex-col items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-slate-600 transition-all"
+              className="flex flex-col items-center gap-0.5 rounded-xl px-2 py-1 text-[10px] font-semibold text-slate-400 hover:text-slate-600 transition-all"
             >
-              <Menu className="h-5 w-5 text-slate-400" />
-              <span>Menu</span>
+              <Menu className="h-4 w-4 sm:h-5 sm:w-5 text-slate-400" />
+              <span className="leading-tight">Menu</span>
             </button>
           </nav>
         </div>
@@ -1057,7 +1057,7 @@ function TaskRow({ task, onChange, onRemove, categories }) {
         onChange={(e) => onChange({ ...task, description: e.target.value })}
       />
 
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
         <div>
           <label className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1 block">Status</label>
           <select
@@ -2097,7 +2097,7 @@ function TaskFormModal({ employees, projects, initial, onSave, onClose }) {
             />
           </Field>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Assign To">
               <select className={inputCls} value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}>
                 {employees.map((e) => (
@@ -2113,7 +2113,7 @@ function TaskFormModal({ employees, projects, initial, onSave, onClose }) {
             </Field>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Field label="Due Date">
               <input type="date" className={inputCls} value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
             </Field>
