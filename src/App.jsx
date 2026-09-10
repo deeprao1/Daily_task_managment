@@ -5,7 +5,7 @@ import {
   Clock, Plus, X, Search, ChevronRight, ChevronDown, Trash2, Pencil,
   ArrowLeft, Download, Bell, ShieldCheck, Paperclip, Loader2,
   Sparkles, TrendingUp, Check, ExternalLink, AlertTriangle, Layers,
-  Activity, Filter, ArrowUpRight, BarChart3, Radio, RefreshCw
+  Activity, Filter, ArrowUpRight, BarChart3, Radio, RefreshCw, Menu
 } from "lucide-react";
 import { firestoreSubscribe } from "./firebase";
 
@@ -542,6 +542,8 @@ function LoginScreen({ employees, onLogin }) {
 /* ---------------------------------------------------------------------- */
 
 function Shell({ session, currentEmployee, view, setView, onLogout, missingCount, children }) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+
   const employeeNav = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "report", label: "Daily Report", icon: ClipboardList },
@@ -641,14 +643,114 @@ function Shell({ session, currentEmployee, view, setView, onLogout, missingCount
           </div>
         </aside>
 
+        {/* Mobile Slide-Out Navigation Drawer */}
+        {mobileNavOpen && (
+          <div className="fixed inset-0 z-50 md:hidden">
+            <div
+              className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm transition-opacity"
+              onClick={() => setMobileNavOpen(false)}
+            />
+            <div className="fixed inset-y-0 left-0 flex w-72 max-w-full flex-col bg-white shadow-2xl transition-transform">
+              <div className="flex h-16 items-center justify-between border-b border-slate-100 px-5">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-600 shadow-md text-white">
+                    <ClipboardList className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <span className="text-sm font-bold tracking-tight text-slate-900">Work Console</span>
+                    <div className="flex items-center gap-1.5 text-[10px] text-slate-400 font-medium">
+                      <span className="relative flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                      </span>
+                      <span>Cloud Sync Active</span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setMobileNavOpen(false)}
+                  className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  aria-label="Close menu"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <nav className="flex-1 space-y-1 p-3.5 overflow-y-auto">
+                <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  {session.role === "admin" ? "Management Navigation" : "Employee Navigation"}
+                </div>
+                {nav.map((n) => {
+                  const active = view === n.id;
+                  return (
+                    <button
+                      key={n.id}
+                      onClick={() => {
+                        setView(n.id);
+                        setMobileNavOpen(false);
+                      }}
+                      className={`group flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-sm font-semibold transition-all ${
+                        active
+                          ? "bg-indigo-600 text-white shadow-sm shadow-indigo-600/20"
+                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        <n.icon className={`h-4 w-4 transition-colors ${active ? "text-white" : "text-slate-400 group-hover:text-slate-600"}`} />
+                        {n.label}
+                      </span>
+                      {n.id === "admin-dashboard" && missingCount > 0 && (
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? "bg-white text-indigo-700" : "bg-rose-100 text-rose-600"}`}>
+                          {missingCount} missing
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              <div className="border-t border-slate-100 p-3.5 bg-slate-50/50">
+                <div className="mb-2 flex items-center gap-3 rounded-xl p-2.5 bg-white border border-slate-200/80 shadow-subtle">
+                  <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white bg-gradient-to-tr ${
+                    session.role === "admin" ? "from-indigo-600 to-slate-800" : (currentEmployee?.avatarColor || "from-indigo-500 to-violet-500")
+                  }`}>
+                    {session.role === "admin" ? "AD" : currentEmployee?.name?.slice(0, 2).toUpperCase()}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-xs font-bold text-slate-900">
+                      {session.role === "admin" ? "Administrator" : currentEmployee?.name}
+                    </div>
+                    <div className="truncate text-[11px] text-slate-500 font-medium">
+                      {session.role === "admin" ? "Full Control" : currentEmployee?.role}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  onClick={() => {
+                    setMobileNavOpen(false);
+                    onLogout();
+                  }}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-semibold text-slate-600 shadow-subtle hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 transition-all"
+                >
+                  <LogOut className="h-3.5 w-3.5" /> Sign Out
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Main Content Area */}
         <div className="flex w-full flex-col md:ml-64">
           {/* Top Bar for Desktop & Mobile */}
-          <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/80 px-4 sm:px-8 backdrop-blur-md">
+          <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 sm:px-8 backdrop-blur-md">
             <div className="flex items-center gap-3">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white md:hidden">
-                <ClipboardList className="h-4 w-4" />
-              </div>
+              <button
+                onClick={() => setMobileNavOpen(true)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 shadow-subtle hover:bg-slate-50 md:hidden"
+                aria-label="Open Navigation"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
               <div>
                 <span className="text-xs font-bold text-slate-400 uppercase tracking-wider block">
                   {session.role === "admin" ? "Admin Portal" : "Daily Work Console"}
@@ -659,19 +761,20 @@ function Shell({ session, currentEmployee, view, setView, onLogout, missingCount
               </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
               {session.role === "employee" && (
                 <button
                   onClick={() => setView("report")}
-                  className="hidden sm:inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200/80 px-3.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-all"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200/80 px-3 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition-all"
                 >
-                  <Plus className="h-3.5 w-3.5" /> Submit Report
+                  <Plus className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Submit Report</span><span className="sm:hidden">Report</span>
                 </button>
               )}
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-                  {session.role === "admin" ? "Admin Mode" : session.employeeId}
+                  <span className="hidden sm:inline">{session.role === "admin" ? "Admin Mode" : session.employeeId}</span>
+                  <span className="sm:hidden">{session.role === "admin" ? "Admin" : session.employeeId}</span>
                 </span>
                 <button
                   onClick={onLogout}
@@ -690,7 +793,7 @@ function Shell({ session, currentEmployee, view, setView, onLogout, missingCount
 
           {/* Mobile Bottom Navigation Bar */}
           <nav className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-slate-200 bg-white/95 px-2 py-2 backdrop-blur-md md:hidden">
-            {nav.slice(0, 5).map((n) => {
+            {nav.slice(0, 4).map((n) => {
               const active = view === n.id;
               return (
                 <button
@@ -705,6 +808,13 @@ function Shell({ session, currentEmployee, view, setView, onLogout, missingCount
                 </button>
               );
             })}
+            <button
+              onClick={() => setMobileNavOpen(true)}
+              className="flex flex-col items-center gap-1 rounded-xl px-2.5 py-1 text-[11px] font-semibold text-slate-400 hover:text-slate-600 transition-all"
+            >
+              <Menu className="h-5 w-5 text-slate-400" />
+              <span>Menu</span>
+            </button>
           </nav>
         </div>
       </div>
@@ -1650,7 +1760,8 @@ function AdminDashboard({ employees, reports, tasks, setView, openEmployee }) {
           <span className="text-xs font-semibold text-slate-400">Click row for full drilldown</span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -1703,6 +1814,52 @@ function AdminDashboard({ employees, reports, tasks, setView, openEmployee }) {
               })}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Card View */}
+        <div className="divide-y divide-slate-100 md:hidden">
+          {employees.map((emp) => {
+            const row = rowFor(emp);
+            return (
+              <div
+                key={emp.id}
+                onClick={() => openEmployee(emp.id)}
+                className="p-4 cursor-pointer hover:bg-slate-50/80 transition-colors space-y-3"
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white bg-gradient-to-tr ${emp.avatarColor || "from-indigo-500 to-violet-500"}`}>
+                      {emp.name.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div>
+                      <div className="font-bold text-sm text-slate-900">{emp.name}</div>
+                      <div className="text-[11px] text-slate-500 font-medium">{emp.role}</div>
+                    </div>
+                  </div>
+                  <StatusPill status={row.submitted ? "Submitted" : "Missing"} />
+                </div>
+
+                <div className="grid grid-cols-4 gap-2 rounded-xl bg-slate-50 p-2.5 text-center text-xs">
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Done</span>
+                    <span className="font-bold text-emerald-600 tabular-nums">{row.completed ?? "—"}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Pending</span>
+                    <span className="font-bold text-amber-600 tabular-nums">{row.pending ?? "—"}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Blocked</span>
+                    <span className="font-bold text-rose-600 tabular-nums">{row.blocked ?? "—"}</span>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 block uppercase">Hours</span>
+                    <span className="font-bold text-slate-900 tabular-nums">{row.hours !== null ? `${row.hours}h` : "—"}</span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </Card>
     </div>
