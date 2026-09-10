@@ -379,6 +379,211 @@ function EmptyState({ icon: Icon, title, body, action }) {
 }
 
 /* ---------------------------------------------------------------------- */
+/* Graphical Visual Widgets                                               */
+/* ---------------------------------------------------------------------- */
+
+function CircularProgressRing({ percentage, size = 110, strokeWidth = 10, label, sublabel, color = "indigo" }) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const strokeDashoffset = circumference - (Math.min(100, Math.max(0, percentage)) / 100) * circumference;
+
+  const colorConfig = {
+    indigo: { stroke: "#6366f1", bg: "#e0e7ff", text: "text-indigo-600" },
+    emerald: { stroke: "#10b981", bg: "#d1fae5", text: "text-emerald-600" },
+    amber: { stroke: "#f59e0b", bg: "#fef3c7", text: "text-amber-600" },
+  }[color] || { stroke: "#6366f1", bg: "#e0e7ff", text: "text-indigo-600" };
+
+  return (
+    <div className="relative flex flex-col items-center justify-center">
+      <svg width={size} height={size} className="transform -rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={colorConfig.bg}
+          strokeWidth={strokeWidth}
+          fill="transparent"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke={colorConfig.stroke}
+          strokeWidth={strokeWidth}
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          fill="transparent"
+          className="transition-all duration-700 ease-out"
+        />
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+        <span className={`text-xl font-extrabold ${colorConfig.text} tabular-nums leading-none`}>
+          {Math.round(percentage)}%
+        </span>
+        {label && <span className="text-[10px] font-bold text-slate-400 mt-0.5 uppercase tracking-wider">{label}</span>}
+      </div>
+      {sublabel && <span className="mt-2 text-xs font-semibold text-slate-600">{sublabel}</span>}
+    </div>
+  );
+}
+
+function TeamHoursBarChart({ employees, todaysReports }) {
+  const maxHours = 10;
+  return (
+    <div className="space-y-3">
+      {employees.map((emp) => {
+        const report = todaysReports.find((r) => r.employeeId === emp.id);
+        const hours = report ? report.workingHours : 0;
+        const submitted = !!report;
+        const percent = Math.min(100, Math.round((hours / maxHours) * 100));
+
+        return (
+          <div key={emp.id} className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2">
+                <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold text-white bg-gradient-to-tr ${emp.avatarColor || "from-indigo-500 to-violet-500"}`}>
+                  {emp.name.slice(0, 2).toUpperCase()}
+                </div>
+                <span className="font-semibold text-slate-800">{emp.name}</span>
+                <span className="text-[10px] text-slate-400 hidden sm:inline">({emp.role.split(" ")[0]})</span>
+              </div>
+              <div className="flex items-center gap-1.5 font-bold tabular-nums">
+                {submitted ? (
+                  <span className="text-emerald-600 font-bold">{hours}h logged</span>
+                ) : (
+                  <span className="text-slate-400 font-normal">Missing</span>
+                )}
+              </div>
+            </div>
+            <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden relative">
+              <div className="absolute top-0 bottom-0 left-[80%] w-0.5 bg-slate-300 z-10" title="8h target benchmark" />
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  submitted
+                    ? hours >= 8
+                      ? "bg-gradient-to-r from-emerald-400 to-emerald-600"
+                      : "bg-gradient-to-r from-indigo-400 to-indigo-600"
+                    : "bg-slate-200"
+                }`}
+                style={{ width: `${submitted ? percent : 0}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function TaskStatusBreakdown({ completed, inProgress, pending, blocked }) {
+  const total = completed + inProgress + pending + blocked;
+  const completedPct = total ? Math.round((completed / total) * 100) : 0;
+  const inProgressPct = total ? Math.round((inProgress / total) * 100) : 0;
+  const blockedPct = total ? Math.round((blocked / total) * 100) : 0;
+  const pendingPct = total ? Math.max(0, 100 - completedPct - inProgressPct - blockedPct) : 0;
+
+  return (
+    <div className="space-y-4">
+      <div className="h-4 w-full rounded-xl bg-slate-100 flex overflow-hidden p-0.5 gap-0.5">
+        {completed > 0 && (
+          <div
+            className="h-full bg-emerald-500 rounded-lg transition-all duration-500 shadow-sm"
+            style={{ width: `${completedPct}%` }}
+            title={`Completed: ${completed} (${completedPct}%)`}
+          />
+        )}
+        {inProgress > 0 && (
+          <div
+            className="h-full bg-amber-500 rounded-lg transition-all duration-500 shadow-sm"
+            style={{ width: `${inProgressPct}%` }}
+            title={`In Progress: ${inProgress} (${inProgressPct}%)`}
+          />
+        )}
+        {blocked > 0 && (
+          <div
+            className="h-full bg-rose-500 rounded-lg transition-all duration-500 shadow-sm"
+            style={{ width: `${blockedPct}%` }}
+            title={`Blocked: ${blocked} (${blockedPct}%)`}
+          />
+        )}
+        {pending > 0 && (
+          <div
+            className="h-full bg-slate-300 rounded-lg transition-all duration-500"
+            style={{ width: `${pendingPct}%` }}
+            title={`Pending: ${pending} (${pendingPct}%)`}
+          />
+        )}
+      </div>
+
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-2.5 text-center">
+          <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider block">Done</span>
+          <span className="text-base font-extrabold text-emerald-700 tabular-nums">{completed}</span>
+          <span className="text-[10px] text-emerald-600 block">{completedPct}%</span>
+        </div>
+        <div className="rounded-xl border border-amber-100 bg-amber-50/50 p-2.5 text-center">
+          <span className="text-[10px] font-bold text-amber-700 uppercase tracking-wider block">In Progress</span>
+          <span className="text-base font-extrabold text-amber-700 tabular-nums">{inProgress}</span>
+          <span className="text-[10px] text-amber-600 block">{inProgressPct}%</span>
+        </div>
+        <div className="rounded-xl border border-rose-100 bg-rose-50/50 p-2.5 text-center">
+          <span className="text-[10px] font-bold text-rose-700 uppercase tracking-wider block">Blocked</span>
+          <span className="text-base font-extrabold text-rose-700 tabular-nums">{blocked}</span>
+          <span className="text-[10px] text-rose-600 block">{blockedPct}%</span>
+        </div>
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-center">
+          <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">Total Tasks</span>
+          <span className="text-base font-extrabold text-slate-800 tabular-nums">{total}</span>
+          <span className="text-[10px] text-slate-500 block">Logged</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function WorkloadCategoryChart({ reports }) {
+  const categoryCounts = {};
+  reports.forEach((r) => {
+    (r.tasks || []).forEach((t) => {
+      const cat = t.category === "__custom" ? t.customCategory : t.category || "General";
+      categoryCounts[cat] = (categoryCounts[cat] || 0) + (t.timeSpent || 1);
+    });
+  });
+
+  const sorted = Object.entries(categoryCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const total = sorted.reduce((sum, [, val]) => sum + val, 0) || 1;
+
+  if (sorted.length === 0) {
+    return <div className="text-xs text-slate-400 text-center py-4">No task category data logged yet today.</div>;
+  }
+
+  return (
+    <div className="space-y-2.5">
+      {sorted.map(([cat, hours], idx) => {
+        const pct = Math.round((hours / total) * 100);
+        return (
+          <div key={cat} className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-slate-700 truncate">{cat}</span>
+              <span className="font-bold text-slate-900 tabular-nums">{hours}h ({pct}%)</span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  idx === 0 ? "bg-indigo-600" : idx === 1 ? "bg-emerald-500" : idx === 2 ? "bg-violet-500" : idx === 3 ? "bg-cyan-500" : "bg-amber-500"
+                }`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ---------------------------------------------------------------------- */
 /* Login Screen                                                            */
 /* ---------------------------------------------------------------------- */
 
@@ -916,27 +1121,48 @@ function EmployeeDashboard({ employee, reports, tasks, setView }) {
         />
       </div>
 
-      {/* Action Banner if Not Submitted */}
-      {!todaysReport && (
-        <div className="rounded-2xl border border-indigo-200 bg-gradient-to-r from-indigo-50 to-violet-50 p-5 shadow-card">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
-                <Sparkles className="h-5 w-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-bold text-indigo-950">Submit your daily work summary</h3>
-                <p className="mt-0.5 text-xs text-indigo-700">
-                  Keep your team updated with tasks completed, hours spent, and any blockers. Takes ~2 minutes.
-                </p>
-              </div>
+      {/* Visual Graphical Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* Workday Hours Progress Card */}
+        <Card className="p-5 flex flex-col sm:flex-row items-center justify-around gap-4">
+          <CircularProgressRing
+            percentage={hoursPercent}
+            size={110}
+            strokeWidth={10}
+            label="Hours"
+            color={hoursLogged >= 8 ? "emerald" : "indigo"}
+          />
+          <div className="space-y-2 text-center sm:text-left">
+            <h3 className="text-sm font-bold text-slate-900">Daily Workday Target</h3>
+            <p className="text-xs text-slate-500 max-w-xs leading-relaxed">
+              {hoursLogged >= 8
+                ? "🎯 You have logged full 8.0+ hours for today's work schedule!"
+                : `⚡ ${hoursLogged}h logged today out of 8.0h target benchmark.`}
+            </p>
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+              <Clock className="h-3.5 w-3.5 text-indigo-600" />
+              <span>Target: 8.0h Benchmark</span>
             </div>
-            <button onClick={() => setView("report")} className={btnPrimary}>
-              Start Daily Report <ChevronRight className="h-4 w-4" />
-            </button>
           </div>
-        </div>
-      )}
+        </Card>
+
+        {/* Task Status Breakdown Card */}
+        <Card className="p-5 space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <h2 className="text-sm font-bold text-slate-900">Today's Task Status Breakdown</h2>
+            </div>
+            <span className="text-xs font-bold text-slate-500">{todaysReport?.tasks?.length || 0} tasks</span>
+          </div>
+          <TaskStatusBreakdown
+            completed={completedToday}
+            inProgress={todaysReport?.tasks?.filter((t) => t.status === "In Progress").length || 0}
+            pending={todaysReport?.tasks?.filter((t) => t.status === "Pending").length || 0}
+            blocked={todaysReport?.tasks?.filter((t) => t.status === "Blocked").length || 0}
+          />
+        </Card>
+      </div>
 
       {/* Two Column Grid: Assigned Tasks & Recent Reports */}
       <div className="grid gap-5 md:grid-cols-2">
@@ -1734,6 +1960,83 @@ function AdminDashboard({ employees, reports, tasks, setView, openEmployee }) {
           tone={totalBlocked > 0 ? "rose" : "slate"}
           icon={AlertTriangle}
         />
+      </div>
+
+      {/* Graphical Analytics & Workload Gauges */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Visual Submission Gauge & Rate */}
+        <Card className="p-5 flex flex-col justify-between">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-2">
+              <TrendingUp className="h-4 w-4 text-indigo-600" />
+              <h2 className="text-sm font-bold text-slate-900">Submission Rate</h2>
+            </div>
+            <span className="text-xs font-bold text-indigo-600 bg-indigo-50 border border-indigo-100 px-2.5 py-0.5 rounded-full">
+              {submittedIds.size} of {employees.length}
+            </span>
+          </div>
+
+          <div className="py-2 flex items-center justify-center">
+            <CircularProgressRing
+              percentage={submissionPercentage}
+              size={120}
+              strokeWidth={10}
+              label="Completed"
+              color={submissionPercentage === 100 ? "emerald" : "indigo"}
+            />
+          </div>
+
+          <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500 font-medium">
+            <span>✅ {submittedIds.size} submitted</span>
+            <span className={missing.length > 0 ? "text-rose-600 font-bold" : "text-emerald-600 font-bold"}>
+              {missing.length > 0 ? `⚠️ ${missing.length} missing` : "✨ 100% complete"}
+            </span>
+          </div>
+        </Card>
+
+        {/* Team Hours Distribution Chart */}
+        <Card className="p-5 lg:col-span-2">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Activity className="h-4 w-4 text-emerald-600" />
+              <h2 className="text-sm font-bold text-slate-900">Team Hours vs 8h Target Benchmark</h2>
+            </div>
+            <span className="text-xs text-slate-400 font-medium hidden sm:inline">Line = 8.0h Target</span>
+          </div>
+          <TeamHoursBarChart employees={employees} todaysReports={todaysReports} />
+        </Card>
+      </div>
+
+      {/* Task Execution & Category Workload Distribution Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* Task Execution Distribution */}
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <h2 className="text-sm font-bold text-slate-900">Task Status Distribution</h2>
+            </div>
+            <span className="text-xs font-semibold text-slate-400">Live Today</span>
+          </div>
+          <TaskStatusBreakdown
+            completed={totalTasksCompleted}
+            inProgress={todaysReports.reduce((s, r) => s + r.tasks.filter((t) => t.status === "In Progress").length, 0)}
+            pending={todaysReports.reduce((s, r) => s + r.tasks.filter((t) => t.status === "Pending").length, 0)}
+            blocked={totalBlocked}
+          />
+        </Card>
+
+        {/* Category Workload Distribution */}
+        <Card className="p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-indigo-600" />
+              <h2 className="text-sm font-bold text-slate-900">Category Work Distribution</h2>
+            </div>
+            <span className="text-xs font-semibold text-slate-400">Hours by Domain</span>
+          </div>
+          <WorkloadCategoryChart reports={todaysReports} />
+        </Card>
       </div>
 
       {/* Missing Submissions Banner */}
