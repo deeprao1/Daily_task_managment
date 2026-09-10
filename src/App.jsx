@@ -5,6 +5,7 @@ import {
   Clock, Plus, X, Search, ChevronRight, ChevronDown, Trash2, Pencil,
   ArrowLeft, Download, Bell, ShieldCheck, Paperclip, Loader2
 } from "lucide-react";
+import { firestoreSubscribe } from "./firebase";
 
 /* ---------------------------------------------------------------------- */
 /* Seed / constant data                                                    */
@@ -1385,6 +1386,7 @@ export default function App() {
   const [openEmployeeId, setOpenEmployeeId] = useState(null);
 
   useEffect(() => {
+    let unsubs = [];
     (async () => {
       const [emp, rep, tsk, proj, set] = await Promise.all([
         storageGet("employees", SEED_EMPLOYEES),
@@ -1450,7 +1452,20 @@ export default function App() {
       if (!set) await storageSet("settings", { reportDeadline: "18:30", reminderMessage: "Your daily work report has not been submitted. Please submit it before the reporting deadline." });
 
       setLoading(false);
+
+      // Setup live Firestore listeners
+      unsubs = [
+        firestoreSubscribe("daily_reports", (val) => { if (Array.isArray(val)) setReports(val); }),
+        firestoreSubscribe("tasks", (val) => { if (Array.isArray(val)) setTasks(val); }),
+        firestoreSubscribe("projects", (val) => { if (Array.isArray(val)) setProjects(val); }),
+        firestoreSubscribe("employees", (val) => { if (Array.isArray(val)) setEmployees(val); }),
+        firestoreSubscribe("settings", (val) => { if (val) setSettings(val); }),
+      ];
     })();
+
+    return () => {
+      unsubs.forEach((u) => { if (typeof u === "function") u(); });
+    };
   }, []);
 
   const currentEmployee = useMemo(() => employees.find((e) => e.id === session?.employeeId), [employees, session]);
