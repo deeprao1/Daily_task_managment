@@ -1,0 +1,569 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users/{userId}  (Private PII & RBAC profile, owner or Super Admin only)
+// Fields:
+//   - uid: string (required, immutable, == userId)
+//   - memberId: string (optional, 0..100 chars)
+//   - email: string (required, valid email, <= 160 chars)
+//   - name: string (required, 1..100 chars)
+//   - accessRole: string (required: 'Super Admin' | 'Manager' | 'Team Member' | 'Client / Viewer')
+//   - role: string (optional, <= 100 chars, job title)
+//   - team: string (optional, <= 60 chars)
+//   - clientSpaceId: string (optional, <= 100 chars)
+//   - avatarColor: string (optional, <= 100 chars)
+//   - createdAt: string (required, immutable, <= 60 chars)
+//   - updatedAt: string (required, <= 60 chars)
+//
+// Collection: members/{memberId}  (Authenticated workspace directory - NO PII/email/secrets)
+// Fields:
+//   - id: string (required, immutable, == memberId)
+//   - uid: string (optional, <= 128 chars)
+//   - name: string (required, 1..100 chars)
+//   - role: string (required, <= 100 chars)
+//   - accessRole: string (required: 'Super Admin' | 'Manager' | 'Team Member' | 'Client / Viewer')
+//   - team: string (required, <= 60 chars)
+//   - avatarColor: string (required, <= 100 chars)
+//   - bio: string (optional, <= 1000 chars)
+//   - categories: list (optional, <= 20 strings)
+//   - clientSpaceId: string (optional, <= 100 chars)
+//   - updatedAt: string (optional, <= 60 chars)
+//
+// Collection: invites/{emailKey}  (Admin pre-assigned member roles by lowercase email)
+// Fields:
+//   - email, memberId, name, accessRole, role, team, avatarColor, bio, categories,
+//     clientSpaceId, assignedSpaceIds, createdBy, createdAt, updatedAt
+//
+// Collection: projects/{projectId}
+// Fields:
+//   - id, orderIndex, key, name, description, url, niche, platform, services,
+//     status, seoReport, currentFocus, cadence, assignedToName, notes,
+//     projection, remarks, color, starred, restrictManagers, assignedMemberIds,
+//     columns, epics, createdAt, updatedAt
+//
+// Collection: tasks/{taskId}
+// Fields:
+//   - id, key, title, description, spaceId, projectId, status, priority,
+//     assigneeId, assignedTo, reporterId, epicId, team, labels, starred,
+//     createdViaForm, startDate, dueDate, subtasks, attachments, linkedItems,
+//     comments, history, watchers, order, createdAt, updatedAt
+//
+// Collection: docs/{docId}
+// Fields:
+//   - id, spaceId, title, content, authorId, createdAt, updatedAt
+//
+// Collection: forms/{spaceId}
+// Fields:
+//   - spaceId, title, description, targetColumn, fields, updatedAt
+//
+// Collection: workspace_settings/{docId}
+// Fields:
+//   - reportDeadline, reminderMessage, customLabels, migratedFromLegacy, updatedAt
+//
+// Subcollection: users/{userId}/preferences/{prefId}
+// Fields:
+//   - sidebarCollapsed, compactView, customLabels, recentSpaceIds, recentTaskIds,
+//     sidebarSections, updatedAt
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidEmail(email) {
+      return email is string &&
+        email.size() <= 160 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidOptionalString(field, maxLen) {
+      return !(field in request.resource.data) ||
+        (request.resource.data[field] is string && request.resource.data[field].size() <= maxLen);
+    }
+
+    function isValidList(val, maxSize) {
+      return val is list && val.size() <= maxSize;
+    }
+
+    // Bootstrapped project owner email for initial Super Admin provisioning
+    function isBootstrappedAdmin() {
+      return isAuthenticated() &&
+        request.auth.token.email != null &&
+        request.auth.token.email == 'ydeepesh0369@gmail.com';
+    }
+
+    function userDocExists() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function currentUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function userRole() {
+      return !isAuthenticated()
+        ? 'Client / Viewer'
+        : (isBootstrappedAdmin()
+            ? 'Super Admin'
+            : (request.auth.token.role != null
+                ? request.auth.token.role
+                : (userDocExists()
+                    ? currentUserDoc().accessRole
+                    : 'Team Member')));
+    }
+
+    function currentMemberId() {
+      return userDocExists() &&
+        'memberId' in currentUserDoc() &&
+        currentUserDoc().memberId is string &&
+        currentUserDoc().memberId.size() > 0
+        ? currentUserDoc().memberId
+        : request.auth.uid;
+    }
+
+    function isSuperAdmin() {
+      return isAuthenticated() && userRole() == 'Super Admin';
+    }
+
+    function isManager() {
+      return isAuthenticated() && userRole() == 'Manager';
+    }
+
+    function isTeamMember() {
+      return isAuthenticated() && userRole() == 'Team Member';
+    }
+
+    function isClientViewer() {
+      return isAuthenticated() && userRole() == 'Client / Viewer';
+    }
+
+    function isProjectMember(projectData) {
+      return projectData.assignedMemberIds is list && (
+        request.auth.uid in projectData.assignedMemberIds ||
+        currentMemberId() in projectData.assignedMemberIds
+      );
+    }
+
+    function canReadProjectData(proj) {
+      return isSuperAdmin() ||
+        (isManager() && (!('restrictManagers' in proj) || !proj.restrictManagers || isProjectMember(proj))) ||
+        ((isTeamMember() || isClientViewer()) && isProjectMember(proj));
+    }
+
+    function canReadProject(projectId) {
+      let proj = get(/databases/$(database)/documents/projects/$(projectId)).data;
+      return canReadProjectData(proj);
+    }
+
+    function hasInviteForCurrentEmail() {
+      return isAuthenticated() &&
+        request.auth.token.email != null &&
+        exists(/databases/$(database)/documents/invites/$(request.auth.token.email));
+    }
+
+    function inviteRoleForCurrentEmail() {
+      return get(/databases/$(database)/documents/invites/$(request.auth.token.email)).data.accessRole;
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function isValidRoleName(roleVal) {
+      return roleVal in ['Super Admin', 'Manager', 'Team Member', 'Client / Viewer'];
+    }
+
+    function isValidUser(data, userId) {
+      return hasOnlyAllowedFields([
+          'uid', 'memberId', 'email', 'name', 'accessRole', 'role',
+          'team', 'clientSpaceId', 'avatarColor', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['uid', 'email', 'name', 'accessRole', 'createdAt', 'updatedAt']) &&
+        data.uid == userId &&
+        isValidString(data.uid, 1, 128) &&
+        isValidEmail(data.email) &&
+        isValidString(data.name, 1, 100) &&
+        isValidRoleName(data.accessRole) &&
+        isValidOptionalString('memberId', 128) &&
+        isValidOptionalString('role', 100) &&
+        isValidOptionalString('team', 60) &&
+        isValidOptionalString('clientSpaceId', 100) &&
+        isValidOptionalString('avatarColor', 100) &&
+        isValidString(data.createdAt, 1, 60) &&
+        isValidString(data.updatedAt, 1, 60);
+    }
+
+    function validSelfSignupRole(data) {
+      return hasInviteForCurrentEmail()
+        ? data.accessRole == inviteRoleForCurrentEmail()
+        : data.accessRole == 'Team Member';
+    }
+
+    function isValidMember(data, memberId) {
+      return hasOnlyAllowedFields([
+          'id', 'uid', 'name', 'role', 'accessRole', 'team',
+          'avatarColor', 'bio', 'categories', 'clientSpaceId', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['id', 'name', 'role', 'accessRole', 'team', 'avatarColor']) &&
+        data.id == memberId &&
+        isValidString(data.id, 1, 128) &&
+        isValidString(data.name, 1, 100) &&
+        isValidString(data.role, 0, 100) &&
+        isValidRoleName(data.accessRole) &&
+        isValidString(data.team, 0, 60) &&
+        isValidString(data.avatarColor, 0, 100) &&
+        isValidOptionalString('uid', 128) &&
+        isValidOptionalString('bio', 1000) &&
+        isValidOptionalString('clientSpaceId', 100) &&
+        isValidOptionalString('updatedAt', 60) &&
+        (!('categories' in data) || isValidList(data.categories, 20));
+    }
+
+    function isValidInvite(data, emailKey) {
+      return hasOnlyAllowedFields([
+          'email', 'memberId', 'name', 'accessRole', 'role', 'team',
+          'avatarColor', 'bio', 'categories', 'clientSpaceId',
+          'assignedSpaceIds', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['email', 'name', 'accessRole']) &&
+        data.email == emailKey &&
+        isValidEmail(data.email) &&
+        isValidString(data.name, 1, 100) &&
+        isValidRoleName(data.accessRole) &&
+        isValidOptionalString('memberId', 128) &&
+        isValidOptionalString('role', 100) &&
+        isValidOptionalString('team', 60) &&
+        isValidOptionalString('avatarColor', 100) &&
+        isValidOptionalString('bio', 1000) &&
+        isValidOptionalString('clientSpaceId', 100) &&
+        isValidOptionalString('createdBy', 128) &&
+        isValidOptionalString('createdAt', 60) &&
+        isValidOptionalString('updatedAt', 60) &&
+        (!('categories' in data) || isValidList(data.categories, 20)) &&
+        (!('assignedSpaceIds' in data) || isValidList(data.assignedSpaceIds, 200));
+    }
+
+    function isValidProject(data, projectId) {
+      return hasOnlyAllowedFields([
+          'id', 'orderIndex', 'key', 'name', 'description', 'url', 'niche',
+          'platform', 'services', 'status', 'seoReport', 'currentFocus',
+          'cadence', 'assignedToName', 'notes', 'projection', 'remarks',
+          'color', 'starred', 'restrictManagers', 'assignedMemberIds',
+          'columns', 'epics', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['id', 'key', 'name', 'status', 'seoReport', 'starred', 'assignedMemberIds', 'columns']) &&
+        data.id == projectId &&
+        isValidString(data.id, 1, 100) &&
+        isValidString(data.key, 1, 16) &&
+        isValidString(data.name, 1, 120) &&
+        data.status in ['Active', 'On Hold', 'Stopped', 'Site Down'] &&
+        data.seoReport in ['Done', 'Pending', 'N/A'] &&
+        data.starred is bool &&
+        isValidList(data.assignedMemberIds, 100) &&
+        isValidList(data.columns, 20) &&
+        data.columns.size() >= 1 &&
+        (!('orderIndex' in data) || data.orderIndex is number) &&
+        (!('restrictManagers' in data) || data.restrictManagers is bool) &&
+        (!('services' in data) || isValidList(data.services, 25)) &&
+        (!('epics' in data) || isValidList(data.epics, 50)) &&
+        isValidOptionalString('description', 2000) &&
+        isValidOptionalString('url', 300) &&
+        isValidOptionalString('niche', 120) &&
+        isValidOptionalString('platform', 80) &&
+        isValidOptionalString('currentFocus', 300) &&
+        isValidOptionalString('cadence', 300) &&
+        isValidOptionalString('assignedToName', 120) &&
+        isValidOptionalString('notes', 2000) &&
+        isValidOptionalString('projection', 500) &&
+        isValidOptionalString('remarks', 1000) &&
+        isValidOptionalString('color', 80) &&
+        isValidOptionalString('createdAt', 60) &&
+        isValidOptionalString('updatedAt', 60);
+    }
+
+    function isValidTask(data, taskId) {
+      return hasOnlyAllowedFields([
+          'id', 'key', 'title', 'description', 'spaceId', 'projectId',
+          'status', 'priority', 'assigneeId', 'assignedTo', 'reporterId',
+          'epicId', 'team', 'labels', 'starred', 'createdViaForm',
+          'startDate', 'dueDate', 'subtasks', 'attachments', 'linkedItems',
+          'comments', 'history', 'watchers', 'order', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['id', 'key', 'title', 'spaceId', 'status', 'priority', 'createdAt', 'updatedAt']) &&
+        data.id == taskId &&
+        isValidString(data.id, 1, 100) &&
+        isValidString(data.key, 1, 30) &&
+        isValidString(data.title, 1, 300) &&
+        isValidString(data.spaceId, 1, 100) &&
+        isValidString(data.status, 1, 60) &&
+        data.priority in ['Highest', 'High', 'Medium', 'Low'] &&
+        isValidOptionalString('description', 10000) &&
+        isValidOptionalString('projectId', 100) &&
+        isValidOptionalString('assigneeId', 128) &&
+        isValidOptionalString('assignedTo', 128) &&
+        isValidOptionalString('reporterId', 128) &&
+        isValidOptionalString('epicId', 100) &&
+        isValidOptionalString('team', 80) &&
+        isValidOptionalString('startDate', 40) &&
+        isValidOptionalString('dueDate', 40) &&
+        isValidString(data.createdAt, 1, 60) &&
+        isValidString(data.updatedAt, 1, 60) &&
+        (!('starred' in data) || data.starred is bool) &&
+        (!('createdViaForm' in data) || data.createdViaForm is bool) &&
+        (!('order' in data) || data.order is number) &&
+        (!('labels' in data) || isValidList(data.labels, 30)) &&
+        (!('subtasks' in data) || isValidList(data.subtasks, 100)) &&
+        (!('attachments' in data) || isValidList(data.attachments, 50)) &&
+        (!('linkedItems' in data) || isValidList(data.linkedItems, 50)) &&
+        (!('comments' in data) || isValidList(data.comments, 200)) &&
+        (!('history' in data) || isValidList(data.history, 300)) &&
+        (!('watchers' in data) || isValidList(data.watchers, 100));
+    }
+
+    function isValidDoc(data, docId) {
+      return hasOnlyAllowedFields([
+          'id', 'spaceId', 'title', 'content', 'authorId', 'createdAt', 'updatedAt'
+        ]) &&
+        hasRequiredFields(['id', 'spaceId', 'title', 'content', 'createdAt', 'updatedAt']) &&
+        data.id == docId &&
+        isValidString(data.id, 1, 100) &&
+        isValidString(data.spaceId, 1, 100) &&
+        isValidString(data.title, 1, 200) &&
+        isValidString(data.content, 0, 50000) &&
+        isValidOptionalString('authorId', 128) &&
+        isValidString(data.createdAt, 1, 60) &&
+        isValidString(data.updatedAt, 1, 60);
+    }
+
+    function isValidForm(data, spaceId) {
+      return hasOnlyAllowedFields(['spaceId', 'title', 'description', 'targetColumn', 'fields', 'updatedAt']) &&
+        hasRequiredFields(['title', 'targetColumn', 'fields']) &&
+        (!('spaceId' in data) || data.spaceId == spaceId) &&
+        isValidString(data.title, 1, 160) &&
+        isValidOptionalString('description', 1000) &&
+        isValidString(data.targetColumn, 1, 60) &&
+        isValidList(data.fields, 20) &&
+        isValidOptionalString('updatedAt', 60);
+    }
+
+    function isValidWorkspaceSetting(data) {
+      return hasOnlyAllowedFields([
+          'reportDeadline', 'reminderMessage', 'customLabels',
+          'migratedFromLegacy', 'seededMembersV1', 'updatedAt'
+        ]) &&
+        isValidOptionalString('reportDeadline', 20) &&
+        isValidOptionalString('reminderMessage', 500) &&
+        isValidOptionalString('updatedAt', 60) &&
+        (!('migratedFromLegacy' in data) || data.migratedFromLegacy is bool) &&
+        (!('seededMembersV1' in data) || data.seededMembersV1 is bool) &&
+        (!('customLabels' in data) || isValidList(data.customLabels, 60));
+    }
+
+    function isValidUserPrefs(data) {
+      return hasOnlyAllowedFields([
+          'sidebarCollapsed', 'compactView', 'customLabels',
+          'recentSpaceIds', 'recentTaskIds', 'sidebarSections', 'updatedAt'
+        ]) &&
+        (!('sidebarCollapsed' in data) || data.sidebarCollapsed is bool) &&
+        (!('compactView' in data) || data.compactView is bool) &&
+        (!('customLabels' in data) || isValidList(data.customLabels, 60)) &&
+        (!('recentSpaceIds' in data) || isValidList(data.recentSpaceIds, 20)) &&
+        (!('recentTaskIds' in data) || isValidList(data.recentTaskIds, 30)) &&
+        (!('sidebarSections' in data) || data.sidebarSections is map) &&
+        isValidOptionalString('updatedAt', 60);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Private User Accounts (PII & RBAC authority)
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isSuperAdmin();
+      allow create: if isAuthenticated() &&
+        isValidUser(request.resource.data, userId) && (
+          isSuperAdmin() ||
+          isBootstrappedAdmin() ||
+          (isOwner(userId) && validSelfSignupRole(request.resource.data))
+        );
+      allow update: if isAuthenticated() &&
+        isValidUser(request.resource.data, userId) &&
+        areImmutableFieldsUnchanged(['uid', 'createdAt']) && (
+          isSuperAdmin() ||
+          (isOwner(userId) && request.resource.data.accessRole == resource.data.accessRole)
+        );
+      allow delete: if isSuperAdmin();
+
+      match /preferences/{prefId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidUserPrefs(request.resource.data);
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // Workspace Member Directory (non-PII display profiles)
+    match /members/{memberId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        isValidMember(request.resource.data, memberId) && (
+          isSuperAdmin() ||
+          isBootstrappedAdmin() ||
+          (memberId == request.auth.uid && validSelfSignupRole(request.resource.data)) ||
+          (hasInviteForCurrentEmail() && memberId == get(/databases/$(database)/documents/invites/$(request.auth.token.email)).data.memberId && validSelfSignupRole(request.resource.data))
+        );
+      allow update: if isAuthenticated() &&
+        isValidMember(request.resource.data, memberId) &&
+        areImmutableFieldsUnchanged(['id']) && (
+          isSuperAdmin() ||
+          (
+            (memberId == request.auth.uid || resource.data.uid == request.auth.uid) &&
+            request.resource.data.accessRole == resource.data.accessRole
+          ) ||
+          (
+            hasInviteForCurrentEmail() &&
+            memberId == get(/databases/$(database)/documents/invites/$(request.auth.token.email)).data.memberId &&
+            request.resource.data.accessRole == resource.data.accessRole &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['uid', 'updatedAt'])
+          )
+        );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Pre-assigned Team Invites (keyed by lowercase email)
+    match /invites/{emailKey} {
+      allow read: if isSuperAdmin() ||
+        (isAuthenticated() && request.auth.token.email == emailKey);
+      allow create, update: if isSuperAdmin() && isValidInvite(request.resource.data, emailKey);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Client / Project Spaces
+    match /projects/{projectId} {
+      allow read: if isAuthenticated() && canReadProjectData(resource.data);
+      allow create: if isAuthenticated() &&
+        (isSuperAdmin() || isManager()) &&
+        isValidProject(request.resource.data, projectId);
+      allow update: if isAuthenticated() &&
+        isValidProject(request.resource.data, projectId) &&
+        areImmutableFieldsUnchanged(['id']) && (
+          isSuperAdmin() ||
+          (
+            isManager() &&
+            (!('restrictManagers' in resource.data) || !resource.data.restrictManagers || isProjectMember(resource.data)) &&
+            areImmutableFieldsUnchanged(['columns'])
+          ) ||
+          (
+            isProjectMember(resource.data) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['starred', 'updatedAt'])
+          )
+        );
+      allow delete: if isSuperAdmin();
+    }
+
+    // Tasks
+    match /tasks/{taskId} {
+      allow read: if isAuthenticated() && canReadProject(resource.data.spaceId);
+      allow create: if isAuthenticated() &&
+        canReadProject(request.resource.data.spaceId) &&
+        isValidTask(request.resource.data, taskId) && (
+          isSuperAdmin() ||
+          isManager() ||
+          isTeamMember() ||
+          (isClientViewer() && request.resource.data.status == 'To Do' && request.resource.data.createdViaForm == true)
+        );
+      allow update: if isAuthenticated() &&
+        canReadProject(resource.data.spaceId) &&
+        areImmutableFieldsUnchanged(['id', 'spaceId', 'createdAt']) &&
+        isValidTask(request.resource.data, taskId) && (
+          isSuperAdmin() ||
+          isManager() ||
+          (
+            isTeamMember() && (
+              resource.data.assigneeId == currentMemberId() ||
+              resource.data.assigneeId == request.auth.uid ||
+              resource.data.reporterId == currentMemberId() ||
+              resource.data.reporterId == request.auth.uid ||
+              request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comments', 'watchers', 'starred', 'history', 'updatedAt'])
+            )
+          ) ||
+          (
+            isClientViewer() &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comments', 'watchers', 'history', 'updatedAt'])
+          )
+        );
+      allow delete: if isSuperAdmin() || isManager();
+    }
+
+    // Project Docs / Wiki
+    match /docs/{docId} {
+      allow read: if isAuthenticated() && canReadProject(resource.data.spaceId);
+      allow create: if (isSuperAdmin() || isManager()) &&
+        canReadProject(request.resource.data.spaceId) &&
+        isValidDoc(request.resource.data, docId);
+      allow update: if isAuthenticated() &&
+        canReadProject(resource.data.spaceId) &&
+        areImmutableFieldsUnchanged(['id', 'spaceId', 'createdAt']) &&
+        isValidDoc(request.resource.data, docId) &&
+        (isSuperAdmin() || isManager() || isTeamMember());
+      allow delete: if isSuperAdmin() || isManager();
+    }
+
+    // Space Intake Forms
+    match /forms/{spaceId} {
+      allow read: if isAuthenticated() && canReadProject(spaceId);
+      allow create, update: if (isSuperAdmin() || isManager()) &&
+        canReadProject(spaceId) &&
+        isValidForm(request.resource.data, spaceId);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Global Workspace Settings
+    match /workspace_settings/{docId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isSuperAdmin() && isValidWorkspaceSetting(request.resource.data);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Legacy snapshot collection (migration read-only for Super Admin/Manager; no public/member PII reads)
+    match /work_system_data/{docKey} {
+      allow read: if (isSuperAdmin() || isManager()) && docKey != 'employees';
+      allow read, write: if isSuperAdmin();
+    }
+
+    // Default deny everything else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

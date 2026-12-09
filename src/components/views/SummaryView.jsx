@@ -1,7 +1,9 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { AlertCircle, CheckCircle2, Clock, Layers } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
+import { useToast } from "../../context/ToastContext";
 import { PRIORITIES, todayISO } from "../../services/storageService";
+import { can } from "../../utils/permissions";
 import { Avatar } from "../common/Avatar";
 import { PriorityBadge } from "../common/PriorityBadge";
 
@@ -26,9 +28,74 @@ function KpiCard({ label, value, sub, tone = "blue", icon: Icon }) {
   );
 }
 
+function EditableSpaceField({
+  label,
+  value,
+  placeholder,
+  editable = true,
+  accent = false,
+  onSave,
+}) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(value || "");
+
+  const commit = () => {
+    setEditing(false);
+    if (draft.trim() !== (value || "")) {
+      onSave(draft.trim());
+    }
+  };
+
+  return (
+    <div className="rounded-lg border border-[#38414A] bg-[#22272B] p-4">
+      <div
+        className={`text-[11px] font-bold uppercase tracking-wider ${
+          accent ? "text-[#579DFF]" : "text-[#8C9BAB]"
+        }`}
+      >
+        {label}
+      </div>
+      {editing && editable ? (
+        <input
+          type="text"
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") e.currentTarget.blur();
+            if (e.key === "Escape") {
+              setDraft(value || "");
+              setEditing(false);
+            }
+          }}
+          className="mt-1.5 h-8 w-full rounded border border-[#579DFF] bg-[#1D2125] px-2.5 text-[13px] text-[#DEE4EA] focus:outline-none"
+        />
+      ) : (
+        <div
+          onClick={() => {
+            if (!editable) return;
+            setDraft(value || "");
+            setEditing(true);
+          }}
+          title={editable ? "Click to edit" : "View-only access"}
+          className={`mt-1 rounded px-1.5 py-1 -mx-1.5 text-[13px] font-semibold text-[#DEE4EA] transition-colors ${
+            editable ? "cursor-text hover:bg-[#1D2125]" : ""
+          }`}
+        >
+          {value || <span className="font-normal text-[#8C9BAB]">{placeholder}</span>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SummaryView() {
-  const { activeSpace, activeSpaceTasks, employees, setSelectedTaskId } = useWorkspace();
+  const { activeSpace, activeSpaceTasks, employees, effectiveUser, setSelectedTaskId, updateSpace } =
+    useWorkspace();
+  const { showToast } = useToast();
   const today = todayISO();
+  const canEditSpace = can(effectiveUser, "project:edit", activeSpace);
 
   const stats = useMemo(() => {
     const total = activeSpaceTasks.length;
@@ -82,7 +149,6 @@ export function SummaryView() {
     };
   }, [activeSpace, activeSpaceTasks, employees, today]);
 
-  // Donut SVG geometry
   const size = 148;
   const stroke = 20;
   const radius = (size - stroke) / 2;
@@ -135,39 +201,45 @@ export function SummaryView() {
         />
       </div>
 
-      {/* Recurring Schedule / Cadence & Notes */}
-      {(activeSpace?.currentFocus || activeSpace?.cadence || activeSpace?.notes || activeSpace?.remarks) && (
+      {/* Inline-Editable Focus, Cadence & Notes */}
+      {activeSpace && (
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-          <div className="rounded-lg border border-[#38414A] bg-[#22272B] p-4">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#8C9BAB]">
-              Current Focus
-            </div>
-            <div className="mt-1 text-[13px] font-semibold text-[#DEE4EA]">
-              {activeSpace.currentFocus || "—"}
-            </div>
-          </div>
-          <div className="rounded-lg border border-[#38414A] bg-[#22272B] p-4">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#579DFF]">
-              Schedule / Cadence
-            </div>
-            <div className="mt-1 text-[13px] font-semibold text-[#DEE4EA]">
-              {activeSpace.cadence || "Ad-hoc / Standard sprint"}
-            </div>
-          </div>
-          <div className="rounded-lg border border-[#38414A] bg-[#22272B] p-4">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#8C9BAB]">
-              Notes &amp; Remarks
-            </div>
-            <div className="mt-1 text-[13px] text-[#B6C2CF]">
-              {[activeSpace.notes, activeSpace.remarks].filter(Boolean).join(" · ") || "—"}
-            </div>
-          </div>
+          <EditableSpaceField
+            label={canEditSpace ? "Current Focus (Click to edit)" : "Current Focus"}
+            value={activeSpace.currentFocus}
+            placeholder="No current focus set"
+            editable={canEditSpace}
+            onSave={(val) => {
+              updateSpace(activeSpace.id, { currentFocus: val });
+              showToast("Updated Current Focus");
+            }}
+          />
+          <EditableSpaceField
+            label={canEditSpace ? "Schedule / Cadence (Click to edit)" : "Schedule / Cadence"}
+            value={activeSpace.cadence}
+            placeholder="No cadence configured"
+            editable={canEditSpace}
+            accent
+            onSave={(val) => {
+              updateSpace(activeSpace.id, { cadence: val });
+              showToast("Updated Schedule / Cadence");
+            }}
+          />
+          <EditableSpaceField
+            label={canEditSpace ? "Notes & Remarks (Click to edit)" : "Notes & Remarks"}
+            value={activeSpace.notes || activeSpace.remarks}
+            placeholder="No notes"
+            editable={canEditSpace}
+            onSave={(val) => {
+              updateSpace(activeSpace.id, { notes: val });
+              showToast("Updated Project Notes");
+            }}
+          />
         </div>
       )}
 
       {/* Charts Grid */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {/* Status Distribution */}
         <div className="rounded-lg border border-[#38414A] bg-[#22272B] p-5">
           <h2 className="text-[14px] font-bold text-[#DEE4EA]">Status Overview</h2>
           <p className="text-[12px] text-[#8C9BAB] mb-4">
@@ -235,7 +307,6 @@ export function SummaryView() {
           </div>
         </div>
 
-        {/* Priority Breakdown */}
         <div className="rounded-lg border border-[#38414A] bg-[#22272B] p-5">
           <h2 className="text-[14px] font-bold text-[#DEE4EA]">Priority Breakdown</h2>
           <p className="text-[12px] text-[#8C9BAB] mb-4">

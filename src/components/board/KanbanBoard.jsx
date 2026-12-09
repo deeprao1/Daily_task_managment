@@ -12,6 +12,7 @@ import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronRight, Plus, X } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { PRIORITIES } from "../../services/storageService";
+import { can } from "../../utils/permissions";
 import { BoardToolbar } from "./BoardToolbar";
 import { KanbanColumn } from "./KanbanColumn";
 import { TaskCard } from "./TaskCard";
@@ -21,13 +22,21 @@ export function KanbanBoard() {
     activeSpace,
     filteredSpaceTasks,
     employees,
+    effectiveUser,
+    compactView,
     groupBy,
     setSelectedTaskId,
     createTask,
     moveTask,
     updateTask,
     addSpaceColumn,
+    renameSpaceColumn,
+    deleteSpaceColumn,
+    requestConfirm,
   } = useWorkspace();
+
+  const canCreateTask = can(effectiveUser, "task:create", activeSpace);
+  const canManageColumns = can(effectiveUser, "column:manage");
 
   const [activeDragId, setActiveDragId] = useState(null);
   const [addingColumn, setAddingColumn] = useState(false);
@@ -143,6 +152,20 @@ export function KanbanBoard() {
     setAddingColumn(false);
   };
 
+  const handleDeleteColumn = (column, taskCount) => {
+    if (!activeSpace) return;
+    if (taskCount === 0) {
+      deleteSpaceColumn(activeSpace.id, column.id);
+      return;
+    }
+    requestConfirm({
+      title: `Delete column "${column.title}"?`,
+      message: `This column currently holds ${taskCount} task(s). Deleting it will automatically move those tasks to the first remaining column.`,
+      confirmLabel: "Delete Column",
+      onConfirm: () => deleteSpaceColumn(activeSpace.id, column.id),
+    });
+  };
+
   return (
     <div className="flex flex-1 flex-col min-h-0">
       <BoardToolbar />
@@ -195,17 +218,25 @@ export function KanbanBoard() {
                             tasks={colTasks}
                             employeesMap={employeesMap}
                             epicsMap={epicsMap}
+                            compact={compactView}
+                            canCreateTask={canCreateTask}
+                            canManageColumns={canManageColumns}
+                            canDelete={columns.length > 1}
+                            canDragTask={(t) => can(effectiveUser, "board:drag", t)}
                             onOpenTask={(id) => setSelectedTaskId(id)}
                             onInlineCreate={(payload) =>
                               createTask({ spaceId: activeSpace?.id, ...payload })
                             }
+                            onRenameColumn={(colId, newTitle) =>
+                              renameSpaceColumn(activeSpace.id, colId, newTitle)
+                            }
+                            onDeleteColumn={handleDeleteColumn}
                             extraDefaults={lane.extraDefaults}
                           />
                         );
                       })}
 
-                      {/* Add Custom Column */}
-                      {lane.id === swimlanes[0].id && (
+                      {lane.id === swimlanes[0].id && canManageColumns && (
                         <div className="w-[260px] shrink-0">
                           {addingColumn ? (
                             <form
@@ -273,6 +304,7 @@ export function KanbanBoard() {
                   task={activeDragTask}
                   assignee={employeesMap.get(activeDragTask.assigneeId)}
                   epic={epicsMap.get(activeDragTask.epicId)}
+                  compact={compactView}
                   isDraggingOverlay
                 />
               </div>

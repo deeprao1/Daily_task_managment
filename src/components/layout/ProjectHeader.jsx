@@ -9,13 +9,16 @@ import {
   List,
   Maximize2,
   Minimize2,
+  Pencil,
   Share2,
   Star,
   Zap,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { useToast } from "../../context/ToastContext";
+import { can } from "../../utils/permissions";
 import { StatusPill } from "../common/StatusPill";
+import { PermissionGuard } from "../common/PermissionGuard";
 
 const TABS = [
   { id: "board", label: "Board", icon: Kanban },
@@ -35,9 +38,11 @@ function normalizeExternalUrl(url) {
 export function ProjectHeader() {
   const {
     activeSpace,
+    effectiveUser,
     activeTab,
     setActiveTab,
     toggleStarSpace,
+    openEditProjectModal,
     fullscreenMode,
     setFullscreenMode,
     setSidebarCollapsed,
@@ -68,7 +73,9 @@ export function ProjectHeader() {
       <div className="flex items-center gap-1.5 text-[12px] text-[#8C9BAB]">
         <button
           type="button"
-          onClick={() => setGlobalSection("dashboards")}
+          onClick={() =>
+            setGlobalSection(can(effectiveUser, "dashboard:view") ? "dashboards" : "for-you")
+          }
           className="hover:text-[#DEE4EA] hover:underline"
         >
           Spaces
@@ -148,7 +155,19 @@ export function ProjectHeader() {
           )}
         </div>
 
-        <div className="flex items-center gap-1 shrink-0 relative">
+        <div className="flex items-center gap-1.5 shrink-0 relative">
+          <PermissionGuard action="project:edit" resource={activeSpace}>
+            <button
+              type="button"
+              onClick={() => openEditProjectModal(activeSpace)}
+              className="inline-flex h-8 items-center gap-1.5 rounded border border-[#38414A] bg-[#22272B] px-2.5 text-[12px] font-semibold text-[#DEE4EA] hover:bg-[#282E33] transition-colors"
+              title="Edit project settings"
+            >
+              <Pencil className="h-3.5 w-3.5 text-[#579DFF]" />
+              <span className="hidden sm:inline">Edit Project</span>
+            </button>
+          </PermissionGuard>
+
           <button
             type="button"
             onClick={handleShare}

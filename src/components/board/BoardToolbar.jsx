@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, Filter, Layers, Search, UserX, X } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
-import { DEFAULT_LABELS, PRIORITIES } from "../../services/storageService";
+import { PRIORITIES } from "../../services/storageService";
 import { Avatar } from "../common/Avatar";
 
 export function BoardToolbar() {
@@ -9,6 +9,7 @@ export function BoardToolbar() {
     employees,
     activeSpace,
     activeSpaceTasks,
+    customLabels,
     boardSearch,
     setBoardSearch,
     assigneeFilter,
@@ -41,10 +42,10 @@ export function BoardToolbar() {
   }, []);
 
   const availableLabels = useMemo(() => {
-    const set = new Set(DEFAULT_LABELS);
+    const set = new Set(customLabels || []);
     activeSpaceTasks.forEach((t) => (t.labels || []).forEach((l) => set.add(l)));
     return Array.from(set);
-  }, [activeSpaceTasks]);
+  }, [activeSpaceTasks, customLabels]);
 
   const activeFilterCount =
     (priorityFilter !== "all" ? 1 : 0) +

@@ -1,30 +1,32 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Bell,
   Check,
   ChevronDown,
+  Eye,
   FolderKanban,
   LayoutGrid,
+  LogOut,
   PanelLeft,
   Plus,
   Search,
   Settings,
+  ShieldCheck,
   Sparkles,
-  X,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
-import { useToast } from "../../context/ToastContext";
+import { can, getUserRole, ROLES } from "../../utils/permissions";
 import { Avatar } from "../common/Avatar";
-import { PriorityBadge } from "../common/PriorityBadge";
-import { getSpaceStatusDot } from "../common/StatusPill";
+import { PermissionGuard } from "../common/PermissionGuard";
 
 export function Topbar() {
   const {
-    employees,
-    spaces,
-    tasks,
-    currentUser,
-    setCurrentUserId,
+    actualUser,
+    effectiveUser,
+    activeSpace,
+    previewRole,
+    setPreviewRole,
+    logout,
     sidebarCollapsed,
     setSidebarCollapsed,
     setMobileSidebarOpen,
@@ -32,92 +34,23 @@ export function Topbar() {
     setSelectedTaskId,
     selectSpace,
     setGlobalSection,
+    setGlobalSearchOpen,
     setSettingsModalOpen,
     notifications,
     markAllNotificationsRead,
   } = useWorkspace();
-  const { showToast } = useToast();
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchOpen, setSearchOpen] = useState(false);
   const [appsOpen, setAppsOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-
-  const searchInputRef = useRef(null);
-  const searchWrapRef = useRef(null);
 
   const unreadCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications]
   );
 
-  useEffect(() => {
-    const handler = (e) => {
-      const tag = document.activeElement?.tagName?.toLowerCase();
-      const isEditing =
-        tag === "input" ||
-        tag === "textarea" ||
-        tag === "select" ||
-        document.activeElement?.isContentEditable;
-
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-        setSearchOpen(true);
-      } else if (e.key === "/" && !isEditing) {
-        e.preventDefault();
-        searchInputRef.current?.focus();
-        setSearchOpen(true);
-      } else if (e.key === "Escape") {
-        setSearchOpen(false);
-        setAppsOpen(false);
-        setNotifOpen(false);
-        setUserMenuOpen(false);
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, []);
-
-  useEffect(() => {
-    const onDown = (e) => {
-      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target)) {
-        setSearchOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDown);
-    return () => document.removeEventListener("mousedown", onDown);
-  }, []);
-
-  const searchResults = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    if (!q) {
-      return {
-        tasks: tasks.slice(0, 5),
-        spaces: spaces.slice(0, 5),
-      };
-    }
-    return {
-      tasks: tasks
-        .filter(
-          (t) =>
-            t.title?.toLowerCase().includes(q) ||
-            t.key?.toLowerCase().includes(q) ||
-            (t.labels || []).some((l) => l.toLowerCase().includes(q))
-        )
-        .slice(0, 7),
-      spaces: spaces
-        .filter(
-          (s) =>
-            s.name?.toLowerCase().includes(q) ||
-            s.key?.toLowerCase().includes(q) ||
-            s.url?.toLowerCase().includes(q) ||
-            s.niche?.toLowerCase().includes(q)
-        )
-        .slice(0, 6),
-    };
-  }, [searchQuery, spaces, tasks]);
+  const isActualSuperAdmin = getUserRole(actualUser) === "Super Admin";
+  const effectiveRole = getUserRole(effectiveUser);
 
   const closeAllMenus = () => {
     setAppsOpen(false);
@@ -166,19 +99,21 @@ export function Topbar() {
               <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-[#8C9BAB]">
                 Agency Console
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setGlobalSection("dashboards");
-                  setAppsOpen(false);
-                }}
-                className="mt-1 flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-left text-[13px] font-medium text-[#DEE4EA] hover:bg-[#282E33]"
-              >
-                <span className="flex h-6 w-6 items-center justify-center rounded bg-[#4BCE97] text-[#1D2125]">
-                  <Sparkles className="h-3.5 w-3.5" />
-                </span>
-                <span>Master Agency Dashboard</span>
-              </button>
+              <PermissionGuard action="dashboard:view">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGlobalSection("dashboards");
+                    setAppsOpen(false);
+                  }}
+                  className="mt-1 flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-left text-[13px] font-medium text-[#DEE4EA] hover:bg-[#282E33]"
+                >
+                  <span className="flex h-6 w-6 items-center justify-center rounded bg-[#4BCE97] text-[#1D2125]">
+                    <Sparkles className="h-3.5 w-3.5" />
+                  </span>
+                  <span>Master Agency Dashboard</span>
+                </button>
+              </PermissionGuard>
               <button
                 type="button"
                 onClick={() => {
@@ -199,7 +134,9 @@ export function Topbar() {
         {/* Brand */}
         <button
           type="button"
-          onClick={() => setGlobalSection("dashboards")}
+          onClick={() =>
+            setGlobalSection(can(effectiveUser, "dashboard:view") ? "dashboards" : "space")
+          }
           className="flex items-center gap-2 rounded px-1.5 py-1 hover:bg-[#282E33] transition-colors"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded bg-[#579DFF] text-[#1D2125] font-extrabold text-xs shadow-sm">
@@ -213,107 +150,36 @@ export function Topbar() {
 
       {/* Center: Global Search + Create */}
       <div className="flex flex-1 items-center justify-center gap-2 max-w-2xl px-1">
-        <div ref={searchWrapRef} className="relative flex-1">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8C9BAB]" />
-          <input
-            ref={searchInputRef}
-            type="text"
-            value={searchQuery}
-            onFocus={() => setSearchOpen(true)}
-            onChange={(e) => {
-              setSearchQuery(e.target.value);
-              setSearchOpen(true);
-            }}
-            placeholder="Search tasks, clients, domains, or keys..."
-            className="h-8 w-full rounded border border-[#38414A] bg-[#22272B] pl-8 pr-16 text-[13px] text-[#DEE4EA] placeholder:text-[#8C9BAB] focus:border-[#579DFF] focus:outline-none transition-colors"
-          />
-          {searchQuery ? (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#8C9BAB] hover:text-[#DEE4EA]"
-              aria-label="Clear search"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
-          ) : (
-            <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 hidden sm:inline-flex items-center gap-1 rounded border border-[#38414A] bg-[#1D2125] px-1.5 py-0.5 font-mono text-[10px] text-[#8C9BAB]">
-              Ctrl K
-            </span>
-          )}
-
-          {searchOpen && (
-            <div className="absolute left-0 right-0 top-9 z-50 max-h-[420px] overflow-y-auto rounded-lg border border-[#38414A] bg-[#22272B] p-2 shadow-jira-modal">
-              {searchResults.spaces.length > 0 && (
-                <>
-                  <div className="px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-[#8C9BAB]">
-                    Client Spaces
-                  </div>
-                  {searchResults.spaces.map((sp) => (
-                    <button
-                      key={sp.id}
-                      type="button"
-                      onClick={() => {
-                        selectSpace(sp.id, "board");
-                        setSearchOpen(false);
-                      }}
-                      className="flex w-full items-center justify-between gap-2 rounded px-2.5 py-1.5 text-left hover:bg-[#282E33] transition-colors"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className={`h-2 w-2 rounded-full shrink-0 ${getSpaceStatusDot(sp.status)}`} />
-                        <span className="font-mono text-[11px] font-bold text-[#579DFF]">{sp.key}</span>
-                        <span className="text-[13px] font-medium text-[#DEE4EA] truncate">{sp.name}</span>
-                      </div>
-                      <span className="text-[11px] text-[#8C9BAB] truncate">{sp.url || sp.status}</span>
-                    </button>
-                  ))}
-                </>
-              )}
-
-              <div className="mt-1.5 border-t border-[#2C333A] px-2 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-[#8C9BAB]">
-                {searchQuery.trim() ? "Matching Work Items" : "Recent Work Items"}
-              </div>
-              {searchResults.tasks.length === 0 ? (
-                <div className="px-2.5 py-3 text-xs text-[#8C9BAB]">No matching tasks found.</div>
-              ) : (
-                searchResults.tasks.map((t) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => {
-                      selectSpace(t.spaceId);
-                      setSelectedTaskId(t.id);
-                      setSearchOpen(false);
-                    }}
-                    className="flex w-full items-center justify-between gap-2 rounded px-2.5 py-2 text-left hover:bg-[#282E33] transition-colors"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <PriorityBadge priority={t.priority} />
-                      <span className="font-mono text-[11px] font-semibold text-[#8C9BAB] shrink-0 tabular-nums">
-                        {t.key}
-                      </span>
-                      <span className="truncate text-[13px] font-medium text-[#DEE4EA]">
-                        {t.title}
-                      </span>
-                    </div>
-                    <span className="rounded bg-[#1D2125] border border-[#38414A] px-1.5 py-0.5 text-[10px] font-semibold text-[#8C9BAB] shrink-0">
-                      {t.status}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
-
         <button
           type="button"
-          onClick={() => openCreateModal({})}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded bg-[#579DFF] px-3 text-[13px] font-semibold text-[#1D2125] hover:bg-[#85B8FF] active:scale-[0.98] transition-all"
+          onClick={() => {
+            closeAllMenus();
+            setGlobalSearchOpen(true);
+          }}
+          className="relative flex h-8 flex-1 items-center justify-between rounded border border-[#38414A] bg-[#22272B] px-3 text-left text-[13px] text-[#8C9BAB] hover:border-[#579DFF] hover:bg-[#282E33] transition-colors"
         >
-          <Plus className="h-4 w-4 stroke-[2.5]" />
-          <span className="hidden sm:inline">Create</span>
+          <span className="flex items-center gap-2 min-w-0">
+            <Search className="h-4 w-4 text-[#8C9BAB] shrink-0" />
+            <span className="truncate">Search tasks, clients, domains, docs, or keys...</span>
+          </span>
+          <span className="hidden sm:inline-flex items-center gap-1 rounded border border-[#38414A] bg-[#1D2125] px-1.5 py-0.5 font-mono text-[10px] text-[#8C9BAB] shrink-0">
+            Ctrl K
+          </span>
         </button>
+
+        <PermissionGuard action="task:create" resource={activeSpace}>
+          <button
+            type="button"
+            onClick={() => {
+              closeAllMenus();
+              openCreateModal({});
+            }}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded bg-[#579DFF] px-3 text-[13px] font-semibold text-[#1D2125] hover:bg-[#85B8FF] active:scale-[0.98] transition-all"
+          >
+            <Plus className="h-4 w-4 stroke-[2.5]" />
+            <span className="hidden sm:inline">Create</span>
+          </button>
+        </PermissionGuard>
       </div>
 
       {/* Right: Notifications, Settings, User Avatar */}
@@ -397,21 +263,23 @@ export function Topbar() {
           )}
         </div>
 
-        {/* Settings */}
-        <button
-          type="button"
-          onClick={() => {
-            closeAllMenus();
-            setSettingsModalOpen(true);
-          }}
-          className="flex h-8 w-8 items-center justify-center rounded text-[#8C9BAB] hover:bg-[#282E33] hover:text-[#DEE4EA] transition-colors"
-          title="Workspace settings"
-          aria-label="Settings"
-        >
-          <Settings className="h-[18px] w-[18px]" />
-        </button>
+        {/* Settings (Super Admin Only) */}
+        <PermissionGuard action="settings:view">
+          <button
+            type="button"
+            onClick={() => {
+              closeAllMenus();
+              setSettingsModalOpen(true);
+            }}
+            className="flex h-8 w-8 items-center justify-center rounded text-[#8C9BAB] hover:bg-[#282E33] hover:text-[#DEE4EA] transition-colors"
+            title="Workspace settings"
+            aria-label="Settings"
+          >
+            <Settings className="h-[18px] w-[18px]" />
+          </button>
+        </PermissionGuard>
 
-        {/* User Avatar Dropdown */}
+        {/* User Avatar Dropdown + Preview as Role + Sign Out */}
         <div className="relative">
           <button
             type="button"
@@ -420,52 +288,76 @@ export function Topbar() {
               closeAllMenus();
               setUserMenuOpen(next);
             }}
-            className="flex items-center gap-1 rounded-full p-0.5 hover:bg-[#282E33] transition-colors"
-            title={currentUser?.name || "Switch user"}
+            className="flex items-center gap-1.5 rounded-full p-0.5 pr-1.5 hover:bg-[#282E33] transition-colors"
+            title={`${effectiveUser?.name} (${effectiveRole})`}
             aria-label="User menu"
           >
-            <Avatar user={currentUser} size="md" />
-            <ChevronDown className="h-3.5 w-3.5 text-[#8C9BAB] hidden sm:block mr-0.5" />
+            <Avatar user={effectiveUser} size="md" />
+            <span className="hidden md:inline text-[11px] font-semibold text-[#B6C2CF]">
+              {effectiveRole}
+            </span>
+            <ChevronDown className="h-3.5 w-3.5 text-[#8C9BAB] hidden sm:block" />
           </button>
 
           {userMenuOpen && (
-            <div className="absolute right-0 top-10 z-50 w-64 rounded-lg border border-[#38414A] bg-[#22272B] p-2 shadow-jira-modal">
-              <div className="border-b border-[#2C333A] px-2.5 py-2 mb-1.5">
-                <div className="text-[13px] font-bold text-[#DEE4EA]">{currentUser?.name}</div>
-                <div className="text-[11px] text-[#8C9BAB]">{currentUser?.role}</div>
+            <div className="absolute right-0 top-10 z-50 w-64 rounded-lg border border-[#38414A] bg-[#22272B] p-2 shadow-jira-modal space-y-2">
+              <div className="border-b border-[#2C333A] px-2.5 py-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-bold text-[#DEE4EA] truncate">
+                    {actualUser?.name}
+                  </span>
+                  <span className="rounded bg-[#1C2B41] border border-[#579DFF]/30 px-1.5 py-0.2 text-[9px] font-bold uppercase text-[#579DFF] shrink-0">
+                    {getUserRole(actualUser)}
+                  </span>
+                </div>
+                <div className="text-[11px] text-[#8C9BAB] truncate">{actualUser?.email}</div>
               </div>
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-[#8C9BAB]">
-                Switch Active Account
-              </div>
-              <div className="max-h-56 overflow-y-auto space-y-0.5">
-                {employees.map((emp) => {
-                  const active = emp.id === currentUser?.id;
-                  return (
-                    <button
-                      key={emp.id}
-                      type="button"
-                      onClick={() => {
-                        setCurrentUserId(emp.id);
-                        setUserMenuOpen(false);
-                        showToast(`Switched active user to ${emp.name}`, "info");
-                      }}
-                      className={`flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left text-[12px] transition-colors ${
-                        active ? "bg-[#1C2B41] text-[#579DFF]" : "text-[#B6C2CF] hover:bg-[#282E33]"
-                      }`}
-                    >
-                      <span className="flex items-center gap-2 min-w-0">
-                        <Avatar user={emp} size="xs" />
-                        <span className="truncate font-medium">{emp.name}</span>
-                        {emp.isAdmin && (
-                          <span className="rounded bg-[#1C2B41] border border-[#579DFF]/30 px-1 py-0.2 text-[9px] font-bold uppercase text-[#579DFF] shrink-0">
-                            Admin
-                          </span>
-                        )}
-                      </span>
-                      {active && <Check className="h-3.5 w-3.5 shrink-0" />}
-                    </button>
-                  );
-                })}
+
+              {isActualSuperAdmin && (
+                <div className="space-y-1 px-1">
+                  <div className="flex items-center gap-1.5 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#8C9BAB]">
+                    <Eye className="h-3 w-3 text-[#579DFF]" />
+                    <span>Preview as Role</span>
+                  </div>
+                  {ROLES.map((r) => {
+                    const active = effectiveRole === r;
+                    return (
+                      <button
+                        key={r}
+                        type="button"
+                        onClick={() => {
+                          setPreviewRole(r === "Super Admin" ? null : r);
+                          setUserMenuOpen(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded px-2 py-1.5 text-left text-[12px] transition-colors ${
+                          active
+                            ? "bg-[#1C2B41] text-[#579DFF] font-semibold"
+                            : "text-[#B6C2CF] hover:bg-[#282E33]"
+                        }`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <ShieldCheck className="h-3.5 w-3.5" />
+                          <span>{r}</span>
+                        </span>
+                        {active && <Check className="h-3.5 w-3.5" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="border-t border-[#2C333A] pt-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setUserMenuOpen(false);
+                    logout();
+                  }}
+                  className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] font-semibold text-[#F87168] hover:bg-[#42221F]/60 transition-colors"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  <span>Sign Out / Switch Account</span>
+                </button>
               </div>
             </div>
           )}

@@ -2,18 +2,23 @@ import React, { useEffect, useState } from "react";
 import { Check, CheckCircle2, Copy, Eye, FileSpreadsheet, Settings2 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
 import { useToast } from "../../context/ToastContext";
-import { DEFAULT_LABELS, PRIORITIES } from "../../services/storageService";
+import { PRIORITIES } from "../../services/storageService";
+import { can } from "../../utils/permissions";
 
 export function FormsView() {
   const {
     activeSpace,
     employees,
+    effectiveUser,
+    customLabels,
     getFormConfig,
     saveFormConfig,
     createTask,
     setActiveTab,
   } = useWorkspace();
   const { showToast } = useToast();
+
+  const canConfigureForm = can(effectiveUser, "project:edit", activeSpace);
 
   const spaceId = activeSpace?.id;
   const savedConfig = getFormConfig(spaceId);
@@ -69,6 +74,7 @@ export function FormsView() {
       dueDate,
       labels: selectedLabels,
       status: config.targetColumn || "To Do",
+      createdViaForm: true,
     });
     setTitle("");
     setDescription("");
@@ -95,18 +101,20 @@ export function FormsView() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPreviewOnly((v) => !v)}
-            className={`inline-flex h-8 items-center gap-1.5 rounded border px-3 text-[12px] font-semibold transition-colors ${
-              previewOnly
-                ? "border-[#579DFF] bg-[#1C2B41] text-[#579DFF]"
-                : "border-[#38414A] bg-[#22272B] text-[#B6C2CF] hover:bg-[#282E33]"
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>{previewOnly ? "Edit Builder" : "Preview Mode"}</span>
-          </button>
+          {canConfigureForm && (
+            <button
+              type="button"
+              onClick={() => setPreviewOnly((v) => !v)}
+              className={`inline-flex h-8 items-center gap-1.5 rounded border px-3 text-[12px] font-semibold transition-colors ${
+                previewOnly
+                  ? "border-[#579DFF] bg-[#1C2B41] text-[#579DFF]"
+                  : "border-[#38414A] bg-[#22272B] text-[#B6C2CF] hover:bg-[#282E33]"
+              }`}
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>{previewOnly ? "Edit Builder" : "Preview Mode"}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={handleCopyFormLink}
@@ -118,9 +126,13 @@ export function FormsView() {
         </div>
       </div>
 
-      <div className={`grid gap-5 ${previewOnly ? "max-w-2xl mx-auto" : "lg:grid-cols-12"}`}>
+      <div
+        className={`grid gap-5 ${
+          previewOnly || !canConfigureForm ? "max-w-2xl mx-auto" : "lg:grid-cols-12"
+        }`}
+      >
         {/* Left Builder Controls */}
-        {!previewOnly && (
+        {!previewOnly && canConfigureForm && (
           <div className="lg:col-span-5 rounded-lg border border-[#38414A] bg-[#22272B] p-4 space-y-4 h-fit">
             <div className="flex items-center justify-between border-b border-[#2C333A] pb-2.5">
               <span className="flex items-center gap-2 text-[13px] font-bold text-[#DEE4EA]">
@@ -217,7 +229,7 @@ export function FormsView() {
         )}
 
         {/* Right Live Intake Form */}
-        <div className={previewOnly ? "w-full" : "lg:col-span-7"}>
+        <div className={previewOnly || !canConfigureForm ? "w-full" : "lg:col-span-7"}>
           <form
             onSubmit={handleSubmitForm}
             className="rounded-lg border border-[#38414A] bg-[#22272B] p-6 shadow-jira-card space-y-4"
@@ -339,7 +351,7 @@ export function FormsView() {
               <div className="space-y-1.5">
                 <label className="block text-[12px] font-semibold text-[#DEE4EA]">Labels</label>
                 <div className="flex flex-wrap gap-1.5">
-                  {DEFAULT_LABELS.map((lbl) => {
+                  {customLabels.map((lbl) => {
                     const active = selectedLabels.includes(lbl);
                     return (
                       <button

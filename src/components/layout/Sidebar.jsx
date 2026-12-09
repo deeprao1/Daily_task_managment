@@ -1,24 +1,57 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
   ChevronDown,
   ChevronRight,
   Clock,
+  Copy,
   Filter,
   FolderKanban,
+  Lock,
+  MoreHorizontal,
+  Pencil,
   Plus,
+  Search,
   SlidersHorizontal,
   Sparkles,
   Star,
+  Trash2,
   Users,
   X,
 } from "lucide-react";
 import { useWorkspace } from "../../context/WorkspaceContext";
+import { can } from "../../utils/permissions";
 import { getSpaceStatusDot } from "../common/StatusPill";
+import { PermissionGuard } from "../common/PermissionGuard";
 
-function SpaceItemRow({ space, active, openTaskCount, onSelect, onToggleStar }) {
+function SpaceItemRow({
+  space,
+  active,
+  openTaskCount,
+  canEdit,
+  canCreate,
+  canDelete,
+  onSelect,
+  onToggleStar,
+  onEdit,
+  onDuplicate,
+  onDelete,
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [menuOpen]);
+
   return (
     <div
+      ref={menuRef}
       className={`group relative flex items-center rounded transition-colors ${
         active
           ? "bg-[#1C2B41] text-[#579DFF]"
@@ -38,24 +71,100 @@ function SpaceItemRow({ space, active, openTaskCount, onSelect, onToggleStar }) 
           <span className="truncate text-[13px] font-medium">{space.name}</span>
         </span>
         {openTaskCount > 0 && (
-          <span className="rounded-full bg-[#22272B] border border-[#38414A] px-1.5 py-0.2 text-[10px] font-bold text-[#8C9BAB] tabular-nums shrink-0">
+          <span className="rounded-full bg-[#22272B] border border-[#38414A] px-1.5 py-0.2 text-[10px] font-bold text-[#8C9BAB] tabular-nums shrink-0 group-hover:hidden">
             {openTaskCount}
           </span>
         )}
       </button>
-      <button
-        type="button"
-        onClick={() => onToggleStar(space.id)}
-        className={`mr-1 p-1 transition-opacity ${
-          space.starred
-            ? "text-[#F5CD47] opacity-85"
-            : "text-[#8C9BAB] opacity-0 group-hover:opacity-100 hover:text-[#F5CD47]"
-        }`}
-        title={space.starred ? "Unstar space" : "Star space"}
-        aria-label={space.starred ? `Unstar ${space.name}` : `Star ${space.name}`}
-      >
-        <Star className={`h-3 w-3 ${space.starred ? "fill-current" : ""}`} />
-      </button>
+
+      <div className="flex items-center pr-1">
+        {space.starred && (
+          <button
+            type="button"
+            onClick={() => onToggleStar(space.id)}
+            className="p-1 text-[#F5CD47] opacity-85 hover:opacity-100 group-hover:hidden"
+            title="Starred space"
+            aria-label={`Unstar ${space.name}`}
+          >
+            <Star className="h-3 w-3 fill-current" />
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuOpen((v) => !v);
+          }}
+          className={`rounded p-1 text-[#8C9BAB] hover:bg-[#31383F] hover:text-[#DEE4EA] transition-opacity ${
+            menuOpen ? "opacity-100" : "hidden group-hover:inline-flex"
+          }`}
+          title="Space options"
+          aria-label={`Options for ${space.name}`}
+        >
+          <MoreHorizontal className="h-3.5 w-3.5" />
+        </button>
+      </div>
+
+      {menuOpen && (
+        <div className="absolute right-1 top-8 z-50 w-44 rounded-lg border border-[#38414A] bg-[#22272B] p-1 shadow-jira-modal">
+          <button
+            type="button"
+            onClick={() => {
+              setMenuOpen(false);
+              onToggleStar(space.id);
+            }}
+            className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-[#DEE4EA] hover:bg-[#282E33]"
+          >
+            <Star className={`h-3.5 w-3.5 ${space.starred ? "fill-current text-[#F5CD47]" : ""}`} />
+            <span>{space.starred ? "Unstar" : "Star"}</span>
+          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onEdit(space);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-[#DEE4EA] hover:bg-[#282E33]"
+            >
+              <Pencil className="h-3.5 w-3.5" />
+              <span>Edit Project</span>
+            </button>
+          )}
+          {canCreate && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onDuplicate(space.id);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-[#DEE4EA] hover:bg-[#282E33]"
+            >
+              <Copy className="h-3.5 w-3.5" />
+              <span>Duplicate Project</span>
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                onDelete(space);
+              }}
+              className="flex w-full items-center gap-2 rounded px-2.5 py-1.5 text-left text-[12px] text-[#F87168] hover:bg-[#42221F]/70"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete Project</span>
+            </button>
+          )}
+          {!canEdit && !canDelete && (
+            <div className="flex items-center gap-1.5 px-2.5 py-1 text-[10px] text-[#8C9BAB]">
+              <Lock className="h-3 w-3" /> View-only access
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
@@ -64,18 +173,24 @@ function SidebarContent() {
   const {
     spaces,
     tasks,
+    effectiveUser,
     activeSpace,
     globalSection,
     setGlobalSection,
     sidebarSections,
     selectSpace,
     toggleStarSpace,
-    setCreateSpaceModalOpen,
+    openCreateProjectModal,
+    openEditProjectModal,
+    duplicateSpace,
+    deleteSpace,
+    requestConfirm,
     setCustomizeSidebarOpen,
     setMobileSidebarOpen,
   } = useWorkspace();
 
   const [statusPill, setStatusPill] = useState("All");
+  const [spaceQuery, setSpaceQuery] = useState("");
   const [inactiveExpanded, setInactiveExpanded] = useState(false);
 
   const openCounts = useMemo(() => {
@@ -91,42 +206,83 @@ function SidebarContent() {
     [spaces]
   );
 
-  const filteredByPill = useMemo(() => {
-    if (statusPill === "All") return sortedSpaces;
-    return sortedSpaces.filter((s) => s.status === statusPill);
-  }, [sortedSpaces, statusPill]);
+  const filteredSpaces = useMemo(() => {
+    const q = spaceQuery.trim().toLowerCase();
+    return sortedSpaces.filter((s) => {
+      if (statusPill === "Hold" && s.status !== "On Hold") return false;
+      if (statusPill === "Active" && s.status !== "Active") return false;
+      if (statusPill === "Stopped" && s.status !== "Stopped" && s.status !== "Site Down") {
+        return false;
+      }
+      if (q) {
+        return (
+          s.name?.toLowerCase().includes(q) ||
+          s.key?.toLowerCase().includes(q) ||
+          s.url?.toLowerCase().includes(q)
+        );
+      }
+      return true;
+    });
+  }, [sortedSpaces, spaceQuery, statusPill]);
 
   const starredSpaces = useMemo(
-    () => filteredByPill.filter((s) => s.starred),
-    [filteredByPill]
+    () => filteredSpaces.filter((s) => s.starred),
+    [filteredSpaces]
   );
 
   const activeProjects = useMemo(
-    () => filteredByPill.filter((s) => s.status === "Active"),
-    [filteredByPill]
+    () => filteredSpaces.filter((s) => s.status === "Active"),
+    [filteredSpaces]
   );
 
   const inactiveProjects = useMemo(
-    () => filteredByPill.filter((s) => s.status !== "Active"),
-    [filteredByPill]
+    () => filteredSpaces.filter((s) => s.status !== "Active"),
+    [filteredSpaces]
   );
 
   const primaryLinks = [
     { id: "for-you", label: "For you", icon: Sparkles, enabled: sidebarSections.forYou },
     { id: "recent", label: "Recent", icon: Clock, enabled: sidebarSections.recent },
     { id: "starred", label: "Starred", icon: Star, enabled: sidebarSections.starred },
-    { id: "dashboards", label: "Dashboards", icon: BarChart3, enabled: sidebarSections.dashboards },
+    {
+      id: "dashboards",
+      label: "Dashboards",
+      icon: BarChart3,
+      enabled: sidebarSections.dashboards && can(effectiveUser, "dashboard:view"),
+    },
   ].filter((l) => l.enabled);
 
   const bottomLinks = [
-    { id: "filters", label: "Filters", icon: Filter, enabled: sidebarSections.filters },
-    { id: "teams", label: "Teams", icon: Users, enabled: sidebarSections.teams },
+    {
+      id: "filters",
+      label: "Filters",
+      icon: Filter,
+      enabled: sidebarSections.filters && can(effectiveUser, "dashboard:view"),
+    },
+    {
+      id: "teams",
+      label: "Teams",
+      icon: Users,
+      enabled: sidebarSections.teams && can(effectiveUser, "teams:view"),
+    },
   ].filter((l) => l.enabled);
 
   const handleGlobalClick = (id) => {
     setGlobalSection(id);
     setMobileSidebarOpen(false);
   };
+
+  const handleConfirmDelete = (space) => {
+    requestConfirm({
+      title: `Delete "${space.name}"?`,
+      message:
+        "This permanently removes this Project Space, its tasks, and its docs from Firebase/local storage.",
+      confirmLabel: "Delete Project",
+      onConfirm: () => deleteSpace(space.id),
+    });
+  };
+
+  const canCreateProj = can(effectiveUser, "project:create");
 
   return (
     <div className="flex h-full flex-col bg-[#1D2125] text-[#B6C2CF] select-none">
@@ -164,34 +320,60 @@ function SidebarContent() {
             <span className="text-[11px] font-bold uppercase tracking-wider text-[#8C9BAB]">
               Spaces ({spaces.length})
             </span>
-            <button
-              type="button"
-              onClick={() => setCreateSpaceModalOpen(true)}
-              className="flex h-5 w-5 items-center justify-center rounded text-[#8C9BAB] hover:bg-[#282E33] hover:text-[#DEE4EA] transition-colors"
-              title="Add client space"
-              aria-label="Create space"
-            >
-              <Plus className="h-4 w-4" />
-            </button>
+            <PermissionGuard action="project:create">
+              <button
+                type="button"
+                onClick={openCreateProjectModal}
+                className="flex h-5 w-5 items-center justify-center rounded text-[#8C9BAB] hover:bg-[#282E33] hover:text-[#DEE4EA] transition-colors"
+                title="Add client space"
+                aria-label="Create space"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </PermissionGuard>
           </div>
 
-          {/* Quick Status Filter Pills */}
-          <div className="flex flex-wrap gap-1 px-1.5">
-            {["All", "Active", "On Hold", "Stopped", "Site Down"].map((pill) => (
-              <button
-                key={pill}
-                type="button"
-                onClick={() => setStatusPill(pill)}
-                className={`rounded px-1.5 py-0.5 text-[10px] font-semibold transition-colors ${
-                  statusPill === pill
-                    ? "bg-[#579DFF] text-[#1D2125]"
-                    : "bg-[#22272B] text-[#8C9BAB] hover:bg-[#282E33] hover:text-[#DEE4EA]"
-                }`}
-              >
-                {pill}
-              </button>
-            ))}
-          </div>
+          {spaces.length > 1 && (
+            <>
+              <div className="relative px-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3 w-3 text-[#8C9BAB]" />
+                <input
+                  type="text"
+                  value={spaceQuery}
+                  onChange={(e) => setSpaceQuery(e.target.value)}
+                  placeholder="Filter spaces..."
+                  className="h-7 w-full rounded border border-[#2C333A] bg-[#161A1D] pl-7 pr-6 text-[12px] text-[#DEE4EA] placeholder:text-[#8C9BAB] focus:border-[#579DFF] focus:outline-none"
+                />
+                {spaceQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSpaceQuery("")}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8C9BAB] hover:text-[#DEE4EA]"
+                    aria-label="Clear spaces search"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1 px-1">
+                {["All", "Active", "Hold", "Stopped"].map((pill) => (
+                  <button
+                    key={pill}
+                    type="button"
+                    onClick={() => setStatusPill(pill)}
+                    className={`rounded px-2 py-0.5 text-[10px] font-semibold transition-colors ${
+                      statusPill === pill
+                        ? "bg-[#579DFF] text-[#1D2125]"
+                        : "bg-[#22272B] text-[#8C9BAB] hover:bg-[#282E33] hover:text-[#DEE4EA]"
+                    }`}
+                  >
+                    {pill}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
 
           {/* Starred Spaces */}
           {starredSpaces.length > 0 && (
@@ -205,8 +387,14 @@ function SidebarContent() {
                   space={sp}
                   active={globalSection === "space" && activeSpace?.id === sp.id}
                   openTaskCount={openCounts.get(sp.id) || 0}
+                  canEdit={can(effectiveUser, "project:edit", sp)}
+                  canCreate={canCreateProj}
+                  canDelete={can(effectiveUser, "project:delete", sp)}
                   onSelect={(id) => selectSpace(id, "board")}
                   onToggleStar={toggleStarSpace}
+                  onEdit={openEditProjectModal}
+                  onDuplicate={duplicateSpace}
+                  onDelete={handleConfirmDelete}
                 />
               ))}
             </div>
@@ -224,14 +412,20 @@ function SidebarContent() {
                   space={sp}
                   active={globalSection === "space" && activeSpace?.id === sp.id}
                   openTaskCount={openCounts.get(sp.id) || 0}
+                  canEdit={can(effectiveUser, "project:edit", sp)}
+                  canCreate={canCreateProj}
+                  canDelete={can(effectiveUser, "project:delete", sp)}
                   onSelect={(id) => selectSpace(id, "board")}
                   onToggleStar={toggleStarSpace}
+                  onEdit={openEditProjectModal}
+                  onDuplicate={duplicateSpace}
+                  onDelete={handleConfirmDelete}
                 />
               ))}
             </div>
           )}
 
-          {/* On Hold / Stopped / Site Down Collapsible Group */}
+          {/* On Hold / Stopped / Issues */}
           {inactiveProjects.length > 0 && (
             <div className="space-y-0.5">
               <button
@@ -239,7 +433,7 @@ function SidebarContent() {
                 onClick={() => setInactiveExpanded((v) => !v)}
                 className="flex w-full items-center gap-1.5 rounded px-2 py-1 text-[11px] font-semibold text-[#8C9BAB] hover:bg-[#282E33] hover:text-[#DEE4EA]"
               >
-                {inactiveExpanded || statusPill !== "All" ? (
+                {inactiveExpanded || statusPill !== "All" || spaceQuery.trim() ? (
                   <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                 ) : (
                   <ChevronRight className="h-3.5 w-3.5 shrink-0" />
@@ -249,7 +443,7 @@ function SidebarContent() {
                 </span>
               </button>
 
-              {(inactiveExpanded || statusPill !== "All") && (
+              {(inactiveExpanded || statusPill !== "All" || spaceQuery.trim()) && (
                 <div className="space-y-0.5">
                   {inactiveProjects.map((sp) => (
                     <SpaceItemRow
@@ -257,12 +451,24 @@ function SidebarContent() {
                       space={sp}
                       active={globalSection === "space" && activeSpace?.id === sp.id}
                       openTaskCount={openCounts.get(sp.id) || 0}
+                      canEdit={can(effectiveUser, "project:edit", sp)}
+                      canCreate={canCreateProj}
+                      canDelete={can(effectiveUser, "project:delete", sp)}
                       onSelect={(id) => selectSpace(id, "board")}
                       onToggleStar={toggleStarSpace}
+                      onEdit={openEditProjectModal}
+                      onDuplicate={duplicateSpace}
+                      onDelete={handleConfirmDelete}
                     />
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {spaces.length === 0 && (
+            <div className="px-2.5 py-3 text-[11px] text-[#8C9BAB]">
+              No spaces assigned to your account yet.
             </div>
           )}
         </div>
@@ -315,7 +521,6 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Desktop Collapsible Sidebar (260px) */}
       <aside
         className={`hidden md:block shrink-0 border-r border-[#2C333A] bg-[#1D2125] transition-all duration-200 overflow-hidden ${
           sidebarCollapsed ? "w-0 border-r-0" : "w-[260px]"
@@ -326,7 +531,6 @@ export function Sidebar() {
         </div>
       </aside>
 
-      {/* Mobile Drawer */}
       {mobileSidebarOpen && (
         <div className="fixed inset-0 z-50 md:hidden">
           <div

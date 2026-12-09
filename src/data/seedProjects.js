@@ -1,5 +1,15 @@
 export const SPACE_STATUSES = ["Active", "On Hold", "Stopped", "Site Down"];
 export const SEO_REPORT_STATUSES = ["Done", "Pending", "N/A"];
+export const PLATFORMS = [
+  "Custom HTML",
+  "Next.js",
+  "WordPress",
+  "React App",
+  "React App / Custom HTML",
+  "Shopify",
+  "Wix",
+  "Other",
+];
 
 export const AGENCY_LABELS = [
   "SEO",
