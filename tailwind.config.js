@@ -3,16 +3,31 @@ export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      colors: {
+        jira: {
+          canvas: "#1D2125",
+          recessed: "#161A1D",
+          surface: "#22272B",
+          surfaceHover: "#282E33",
+          border: "#2C333A",
+          borderCard: "#38414A",
+          accent: "#579DFF",
+          accentHover: "#85B8FF",
+          activeTint: "#1C2B41",
+          textPrimary: "#B6C2CF",
+          textHeading: "#DEE4EA",
+          textMuted: "#8C9BAB",
+        },
+      },
       fontFamily: {
-        sans: ['"Plus Jakarta Sans"', "Inter", "system-ui", "-apple-system", "sans-serif"],
-        mono: ['"JetBrains Mono"', "ui-monospace", "monospace"],
+        sans: ['"Inter"', "system-ui", "-apple-system", "BlinkMacSystemFont", '"Segoe UI"', "Roboto", "sans-serif"],
+        mono: ['"JetBrains Mono"', "ui-monospace", "SFMono-Regular", "monospace"],
       },
       boxShadow: {
-        'subtle': '0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-        'card': '0 1px 3px 0 rgba(0, 0, 0, 0.07), 0 1px 2px -1px rgba(0, 0, 0, 0.07)',
-        'card-hover': '0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.08)',
-        'modal': '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)',
-      }
+        "jira-card": "0 1px 1px rgba(9, 10, 12, 0.5), 0 0 1px rgba(9, 10, 12, 0.4)",
+        "jira-card-hover": "0 4px 12px rgba(0, 0, 0, 0.45), 0 0 0 1px #454F59",
+        "jira-modal": "0 20px 50px rgba(0, 0, 0, 0.65), 0 0 0 1px #38414A",
+      },
     },
   },
   plugins: [],
