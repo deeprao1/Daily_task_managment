@@ -32,6 +32,7 @@ import {
   ensureSeedOrMigrateFirestore,
   fsBatchWrite,
   fsDeleteDoc,
+  fsGetDoc,
   fsSetDoc,
   fsSubscribeCollection,
   getUserPrefsFromFirestore,
@@ -149,6 +150,7 @@ export function WorkspaceProvider({ children }) {
 
   const [members, setMembers] = useState([]);
   const [invites, setInvites] = useState([]);
+  const [userDocs, setUserDocs] = useState([]);
   const [spaces, setSpaces] = useState([]);
   const [tasks, setTasks] = useState([]);
   const [reports] = useState([]);
@@ -231,6 +233,7 @@ export function WorkspaceProvider({ children }) {
         setPreviewRole(null);
         setMembers([]);
         setInvites([]);
+        setUserDocs([]);
         setSpaces([]);
         setTasks([]);
         setDocs([]);
@@ -324,6 +327,10 @@ export function WorkspaceProvider({ children }) {
             fsSubscribeCollection("invites", [], (rows) => {
               if (!active) return;
               setInvites(rows);
+            }),
+            fsSubscribeCollection("users", [], (rows) => {
+              if (!active) return;
+              setUserDocs(rows);
             })
           );
         }
@@ -341,26 +348,43 @@ export function WorkspaceProvider({ children }) {
     };
   }, []);
 
-  // Merge non-PII members with invite emails (visible to Super Admin only)
+  // Merge non-PII members with users & invite emails (visible to Super Admin only)
   const employees = useMemo(() => {
-    const inviteByMemberId = new Map();
-    invites.forEach((inv) => {
-      if (inv.memberId) inviteByMemberId.set(inv.memberId, inv.email);
+    const userByUid = new Map();
+    const userByMemberId = new Map();
+    userDocs.forEach((u) => {
+      if (u.uid) userByUid.set(u.uid, u);
+      if (u.memberId) userByMemberId.set(u.memberId, u);
     });
-    const list = members.map((m) => ({
-      ...m,
-      email:
-        m.id === actualUser?.id || m.uid === actualUser?.uid
-          ? actualUser?.email || ""
-          : inviteByMemberId.get(m.id) || m.email || "",
-    }));
+
+    const inviteByMemberId = new Map();
+    [...invites]
+      .sort((a, b) => String(a.updatedAt || "").localeCompare(String(b.updatedAt || "")))
+      .forEach((inv) => {
+        if (inv.memberId) inviteByMemberId.set(inv.memberId, inv.email);
+      });
+
+    const list = members.map((m) => {
+      const linkedUser = userByUid.get(m.uid) || userByMemberId.get(m.id);
+      const selfEmail =
+        m.id === actualUser?.id || m.uid === actualUser?.uid ? actualUser?.email || "" : "";
+      const resolvedEmail =
+        inviteByMemberId.get(m.id) || linkedUser?.email || selfEmail || m.email || "";
+
+      return {
+        ...m,
+        email: resolvedEmail,
+        createdAt: linkedUser?.createdAt || m.createdAt,
+      };
+    });
+
     const seedOrder = new Map(SEED_EMPLOYEES.map((e, i) => [e.id, i]));
     return list.sort((a, b) => {
       const ia = seedOrder.has(a.id) ? seedOrder.get(a.id) : 999;
       const ib = seedOrder.has(b.id) ? seedOrder.get(b.id) : 999;
       return ia - ib || String(a.name || "").localeCompare(String(b.name || ""));
     });
-  }, [actualUser?.email, actualUser?.id, actualUser?.uid, invites, members]);
+  }, [actualUser?.email, actualUser?.id, actualUser?.uid, invites, members, userDocs]);
 
   // 2. Scoped Firestore subscriptions for tasks, docs, and forms
   const spaceIdsSignature = useMemo(
@@ -1371,19 +1395,24 @@ export function WorkspaceProvider({ children }) {
       if (!assertPermission("teams:manage")) return false;
       const now = new Date().toISOString();
       let normalizedEmp = normalizeEmployee(emp);
-      const exists = members.some((e) => e.id === normalizedEmp.id);
+      const existingMember = members.find((e) => e.id === normalizedEmp.id);
+      const existingEmpWithEmail = employees.find((e) => e.id === normalizedEmp.id);
+      const exists = Boolean(existingMember);
+      const newEmail = String(normalizedEmp.email || "").trim().toLowerCase();
+      const oldEmail = String(existingEmpWithEmail?.email || "").trim().toLowerCase();
+      const emailChanged = Boolean(newEmail && oldEmail && newEmail !== oldEmail);
 
-      if (!normalizedEmp.uid && options?.initialPassword) {
+      if ((!normalizedEmp.uid || emailChanged) && options?.initialPassword) {
         if (options.initialPassword.length < 6) {
           showToast("Password must be at least 6 characters", "error");
           return false;
         }
-        if (!normalizedEmp.email) {
+        if (!newEmail) {
           showToast("Email is required to create a Firebase Auth login", "error");
           return false;
         }
         const authRes = await firebaseCreateMemberAccount(
-          normalizedEmp.email,
+          newEmail,
           options.initialPassword,
           normalizedEmp.name
         );
@@ -1394,6 +1423,7 @@ export function WorkspaceProvider({ children }) {
         normalizedEmp = {
           ...normalizedEmp,
           uid: authRes.uid,
+          email: newEmail,
         };
         await fsSetDoc(
           "users",
@@ -1401,7 +1431,7 @@ export function WorkspaceProvider({ children }) {
           toFirestoreUser({
             uid: authRes.uid,
             memberId: normalizedEmp.id,
-            email: normalizedEmp.email,
+            email: newEmail,
             name: normalizedEmp.name,
             accessRole: normalizedEmp.accessRole,
             role: normalizedEmp.role,
@@ -1413,44 +1443,85 @@ export function WorkspaceProvider({ children }) {
           })
         );
       } else if (normalizedEmp.uid) {
-        // Keep linked Firebase Auth user's Firestore RBAC profile synced
-        await fsSetDoc(
-          "users",
-          normalizedEmp.uid,
-          toFirestoreUser({
-            uid: normalizedEmp.uid,
-            memberId: normalizedEmp.id,
-            email: normalizedEmp.email || actualUser?.email || "",
-            name: normalizedEmp.name,
-            accessRole: normalizedEmp.accessRole,
-            role: normalizedEmp.role,
-            team: normalizedEmp.team,
-            clientSpaceId: normalizedEmp.clientSpaceId || "",
-            avatarColor: normalizedEmp.avatarColor,
-            createdAt: normalizedEmp.createdAt || now,
-            updatedAt: now,
-          }),
-          true
-        );
+        const existingUser =
+          userDocs.find((u) => u.uid === normalizedEmp.uid) ||
+          (await fsGetDoc("users", normalizedEmp.uid));
+        const resolvedEmail = newEmail || existingUser?.email || actualUser?.email || "";
+        const updatedUserDoc = toFirestoreUser({
+          uid: normalizedEmp.uid,
+          memberId: normalizedEmp.id,
+          email: resolvedEmail,
+          name: normalizedEmp.name,
+          accessRole: normalizedEmp.accessRole,
+          role: normalizedEmp.role,
+          team: normalizedEmp.team,
+          clientSpaceId: normalizedEmp.clientSpaceId || "",
+          avatarColor: normalizedEmp.avatarColor,
+          createdAt: existingUser?.createdAt || normalizedEmp.createdAt || now,
+          updatedAt: now,
+        });
+        await fsSetDoc("users", normalizedEmp.uid, updatedUserDoc, true);
+        if (normalizedEmp.uid === actualUser?.uid) {
+          setActualUser((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  name: updatedUserDoc.name,
+                  email: updatedUserDoc.email,
+                  accessRole: updatedUserDoc.accessRole,
+                  role: updatedUserDoc.role,
+                  team: updatedUserDoc.team,
+                  avatarColor: updatedUserDoc.avatarColor,
+                }
+              : prev
+          );
+        }
       }
 
       // Save non-PII public member profile
-      await fsSetDoc("members", normalizedEmp.id, toFirestoreMember(normalizedEmp));
+      const memberPayload = toFirestoreMember(normalizedEmp);
+      await fsSetDoc("members", normalizedEmp.id, memberPayload);
+      setMembers((prev) =>
+        exists
+          ? prev.map((m) => (m.id === normalizedEmp.id ? normalizeEmployee(memberPayload) : m))
+          : [...prev, normalizeEmployee(memberPayload)]
+      );
+
+      // Clean up any stale invite docs for this member before saving the new email invite
+      const staleInvites = invites.filter(
+        (inv) =>
+          inv.memberId === normalizedEmp.id &&
+          inv.email &&
+          inv.email.toLowerCase() !== newEmail
+      );
+      if (oldEmail && oldEmail !== newEmail && !staleInvites.some((i) => i.email.toLowerCase() === oldEmail)) {
+        staleInvites.push({ email: oldEmail });
+      }
+      await Promise.all(
+        staleInvites.map((inv) => fsDeleteDoc("invites", inv.email.toLowerCase()))
+      );
 
       // Save pre-invite record by email so user auto-claims role upon Email/Password signup
-      if (normalizedEmp.email) {
-        await fsSetDoc(
-          "invites",
-          normalizedEmp.email.toLowerCase(),
-          toFirestoreInvite(
-            {
-              ...normalizedEmp,
-              memberId: normalizedEmp.id,
-              assignedSpaceIds: assignedSpaceIds || [],
-            },
-            actualUser?.uid
-          )
+      if (newEmail) {
+        const invitePayload = toFirestoreInvite(
+          {
+            ...normalizedEmp,
+            email: newEmail,
+            memberId: normalizedEmp.id,
+            assignedSpaceIds: assignedSpaceIds || [],
+          },
+          actualUser?.uid
         );
+        await fsSetDoc("invites", newEmail, invitePayload);
+        setInvites((prev) => [
+          ...prev.filter(
+            (inv) =>
+              inv.memberId !== normalizedEmp.id && inv.email?.toLowerCase() !== newEmail
+          ),
+          invitePayload,
+        ]);
+      } else if (staleInvites.length > 0) {
+        setInvites((prev) => prev.filter((inv) => inv.memberId !== normalizedEmp.id));
       }
 
       // Sync project space access assignments
@@ -1487,7 +1558,7 @@ export function WorkspaceProvider({ children }) {
       showToast(exists ? "Member updated" : "Team member saved");
       return true;
     },
-    [actualUser?.email, actualUser?.uid, assertPermission, members, showToast, spaces]
+    [actualUser?.email, actualUser?.uid, assertPermission, employees, invites, members, showToast, spaces, userDocs]
   );
 
   const syncDefaultTeam = useCallback(async () => {

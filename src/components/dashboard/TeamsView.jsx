@@ -252,29 +252,46 @@ export function TeamsView() {
                   />
                 </div>
 
-                {!editingId || !employees.find((x) => x.id === editingId)?.uid ? (
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-bold uppercase text-[#8C9BAB]">
-                      {editingId ? "Create Login Password (Optional)" : "Initial Password (Optional, 6+ chars)"}
-                    </label>
-                    <input
-                      type="password"
-                      value={initialPassword}
-                      onChange={(e) => setInitialPassword(e.target.value)}
-                      placeholder="Set 6+ char password or leave blank"
-                      className="h-9 w-full rounded border border-[#38414A] bg-[#1D2125] px-3 text-[#DEE4EA] focus:border-[#579DFF] focus:outline-none"
-                    />
-                  </div>
-                ) : (
-                  <div className="space-y-1">
-                    <label className="block text-[11px] font-bold uppercase text-[#8C9BAB]">
-                      Auth Status
-                    </label>
-                    <div className="flex h-9 items-center rounded border border-[#4BCE97]/30 bg-[#1C3329] px-3 text-[12px] font-semibold text-[#4BCE97]">
-                      Linked to Firebase Auth
+                {(() => {
+                  const editingEmp = employees.find((x) => x.id === editingId);
+                  const emailChanged =
+                    Boolean(editingEmp?.email) &&
+                    email.trim().toLowerCase() !== editingEmp.email.toLowerCase();
+                  if (!editingId || !editingEmp?.uid || emailChanged) {
+                    return (
+                      <div className="space-y-1">
+                        <label className="block text-[11px] font-bold uppercase text-[#8C9BAB]">
+                          {emailChanged
+                            ? "New Login Password (Optional, 6+ chars)"
+                            : editingId
+                            ? "Create Login Password (Optional)"
+                            : "Initial Password (Optional, 6+ chars)"}
+                        </label>
+                        <input
+                          type="password"
+                          value={initialPassword}
+                          onChange={(e) => setInitialPassword(e.target.value)}
+                          placeholder={
+                            emailChanged
+                              ? "Set password to create Auth login for new email"
+                              : "Set 6+ char password or leave blank"
+                          }
+                          className="h-9 w-full rounded border border-[#38414A] bg-[#1D2125] px-3 text-[#DEE4EA] focus:border-[#579DFF] focus:outline-none"
+                        />
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="space-y-1">
+                      <label className="block text-[11px] font-bold uppercase text-[#8C9BAB]">
+                        Auth Status
+                      </label>
+                      <div className="flex h-9 items-center rounded border border-[#4BCE97]/30 bg-[#1C3329] px-3 text-[12px] font-semibold text-[#4BCE97]">
+                        Linked to Firebase Auth
+                      </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
 
               <div className="space-y-1">
